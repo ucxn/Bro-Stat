@@ -510,19 +510,18 @@ function 记总速率图(u, d) {
         const box = 初始化总速率图(bd), cv = box._cv, W = box.clientWidth | 0, H = box.clientHeight | 0, R = window.devicePixelRatio || 1;
         if (W < 40 || H < 40) return;
         const gw = W - 42, n = Math.min(S.总图点数, 8000), bins = Math.max(1, Math.min(n, gw));
-        const li = (S.总图点数 - 1) & 8191;
         _tN(box._gcMeta).nodeValue = `采样:${window.gegeBActivated ? CONFIG.wanRefreshInterval : 3}s  点:${S.总图点数}`;
         if (box._mu !== S.wMaxU || box._md !== S.wMaxD || box._nu !== S.wMinU || box._nd !== S.wMinD) {
           box._mu = S.wMaxU; box._md = S.wMaxD; box._nu = S.wMinU; box._nd = S.wMinD;
           _tN(box._gcRange).nodeValue = box._gcRange.title = `峰↑${fBy(S.wMaxU)} ↓${fBy(S.wMaxD)}  谷↑${S.wMinU < Infinity ? fBy(S.wMinU) : '--'} ↓${S.wMinD < Infinity ? fBy(S.wMinD) : '--'}`;
         }
-        _tN(box._gcUp).nodeValue = `发 ${n ? fBy(S.总上行图[li]) : fBy(0)}`;
-        _tN(box._gcDown).nodeValue = `收 ${n ? fBy(S.总下行图[li]) : fBy(0)}`;
+        _tN(box._gcUp).nodeValue = `发 ${n ? fBy(S.总上行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`;
+        _tN(box._gcDown).nodeValue = `收 ${n ? fBy(S.总下行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`;
         if (cv.width !== (W * R | 0) || cv.height !== (H * R | 0)) { cv.width = W * R | 0; cv.height = H * R | 0; cv.style.width = '100%'; cv.style.height = '100%'; }
         else if (box._lp >= 0 && n > bins && S.总图点数 - box._lp < n / bins) return;
         box._lp = S.总图点数;
         const x = box._cx; x.setTransform(R,0,0,R,0,0); x.clearRect(0,0,W,H);
-        const gh = H - 45, st = S.总图点数 - n; let ym = 1, su = 0, sd = 0;
+        const st = S.总图点数 - n; let ym = 1, su = 0, sd = 0;
         if (n > bins) {
           if (_gcVal.length < (bins << 2)) { _gcVal = new Float64Array(bins << 2); _gcIdx = new Int32Array(bins << 2); }
           const sp = n / bins + 1e-9;
@@ -548,13 +547,13 @@ function 记总速率图(u, d) {
         x.fillStyle = 'rgba(255,255,255,.58)'; x.strokeStyle = 'rgba(0,89,250,.88)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect ? x.roundRect(.5,.5,W-1,H-1,8) : x.rect(.5,.5,W-1,H-1); x.fill(); x.stroke();
         x.setLineDash([4,4]); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
         x.beginPath();
-        for (let i = 5; i--; ) { const y = 20 + gh * i * .25; x.moveTo(34,y); x.lineTo(W-8,y); }
+        for (let i = 5; i--; ) { const y = 20 + (H - 45) * i * .25; x.moveTo(34,y); x.lineTo(W-8,y); }
         for (let i = 7; i--; ) { const xx = 34 + gw * i / 6; x.moveTo(xx,20); x.lineTo(xx,H-25); }
         x.stroke();
         x.setLineDash([]);
         _tN(box._gcExtra).nodeValue = `均↑${fBy(n ? (n === 8000 ? su * .000125 : su / n) : 0)} ↓${fBy(n ? (n === 8000 ? sd * .000125 : sd / n) : 0)}`;
         if (!n) return;
-        const sx = n > 1 ? gw / (n - 1) : 0, x0 = n > 1 ? 34 : 34 + gw, ky = gh / ym, yb = H - 25;
+        const sx = n > 1 ? gw / (n - 1) : 0, x0 = n > 1 ? 34 : 34 + gw, ky = (H - 45) / ym, yb = H - 25;
         x.lineWidth = 2.4;
         if (n > bins) {
           for (let line = 0; line < 2; line++) {
