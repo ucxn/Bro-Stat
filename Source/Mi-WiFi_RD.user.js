@@ -493,17 +493,14 @@ function doSettle(nowMs) {
   }
 
   /* @BroTech-Reserved stage-ratio.part.js */
-  const SPRK = [' ', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
   // 设备卡片缓存（it._gege）的模板：每张卡片从它复制，所有卡片共用一个隐藏类；数值键给 -1、字符串键给 undefined，保证第一帧的比较一定成立
   const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined, bU: undefined, bUPct: undefined, bUSpk: undefined, bUVal: undefined, dBox: undefined, dBoxBar: undefined, dBoxPct: undefined, dBoxVol: undefined, devIntro: undefined, enh: undefined, info: undefined, ipNode: undefined, rBox: undefined, rBoxBar: undefined, rBoxDn: undefined, rBoxPort: undefined, rBoxUp: undefined, rtPct: undefined, speed: undefined, timeNode: undefined, upBar: undefined, upBox: undefined, upPct: undefined, upVol: undefined, zBadge: undefined,
     kU: -1, kB: -1, kD: -1, kPU: -1, kPD: -1, rU: -1, rD: -1, kC: undefined, kCol: undefined, pt: undefined };
+  const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]), _spB = new Uint16Array(27);
   function getSpark(ringArr, headIdx, maxVal, minVal = 0) {
-    let s = "", k = 7 / maxVal;
-    for (let i = 27; i--; ) {
-      let v = ringArr[(headIdx - i) & 63];
-      s += SPRK[v < minVal ? 0 : Math.min(7, Math.max(1, (v * k) | 0))];
-    }
-    return s;
+    const k = 7 / maxVal, b = headIdx - 26;
+    for (let i = 0, v; i < 27; i++) _spB[i] = SPRK_CC[(v = ringArr[(b + i) & 63]) < minVal ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)];
+    return String.fromCharCode.apply(null, _spB);
   }
       /* @BroTech-Reserved speed-chart.part.js */
 

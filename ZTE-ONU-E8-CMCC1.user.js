@@ -2,7 +2,7 @@
 // @name            中兴光猫增强 ZTE-Stat-ONT
 // @name:en         ONT-Stat-ZTE
 // @namespace       ucxn
-// @version         6.0.8
+// @version         6.1.0
 // @description     适用于中兴光猫（E8 / gch 老式界面）的网速与流量增强：外网速率由 PON 口累计字节求导，无线终端逐设备实时速率与积分，LAN口 / Wi-Fi 口流量对比。不知道是否支持电信光猫。
 // @description:en  Speed and traffic enhancement for ZTE ONU/ONT gateways (legacy E8/gch UI): WAN speed differentiated from PON byte counters, per-terminal Wi-Fi rate integration, LAN / Wi-Fi port traffic comparison.
 // @copyright       哥哥科技. All Rights Reserved. 使用必要条件之一：不得删除源码、用户界面、文本中的任何“哥哥”；传播官方链接不限；除安装自用外任何使用传输均需查看许可证。
@@ -393,8 +393,8 @@
 #bro-ont-ov .zte-bar-wrap span{font-size:inherit;font-weight:inherit}
 #bro-ont-ov .zte-bar-wrap .v-spark{font-family:monospace;letter-spacing:-2px;font-size:10px;margin:0 6px;opacity:.65;white-space:pre;flex:1;overflow:hidden;text-align:right}
 #bro-ont-ov .zte-bar-up{color:#ff4c00;border-color:rgba(255,76,0,.3)}#bro-ont-ov .zte-bar-down{color:#0059fa;border-color:rgba(0,89,250,.3)}
-#bro-ont-ov .zte-bar-up::before{content:'';position:absolute;left:0;top:0;bottom:0;z-index:-1;background:rgba(255,76,0,.12);width:var(--p-up,0%);transition:width .5s}
-#bro-ont-ov .zte-bar-down::before{content:'';position:absolute;left:0;top:0;bottom:0;z-index:-1;background:rgba(0,89,250,.12);width:var(--p-down,0%);transition:width .5s}`;
+#bro-ont-ov .zte-bar-up::before{content:'';position:absolute;left:0;top:0;bottom:0;width:100%;z-index:-1;background:rgba(255,76,0,.12);transform-origin:left center;transform:scaleX(var(--p-up,0));transition:transform .5s}
+#bro-ont-ov .zte-bar-down::before{content:'';position:absolute;left:0;top:0;bottom:0;width:100%;z-index:-1;background:rgba(0,89,250,.12);transform-origin:left center;transform:scaleX(var(--p-down,0));transition:transform .5s}`;
 
   // —— 原生 Wi-Fi 信号图标 光猫版缩到 34px ——
   const 图标 = (inner) => `<svg viewBox="0 0 100 100" width="34" height="34">${inner}</svg>`;
@@ -459,20 +459,20 @@
     box.addEventListener('pointerup', () => S.图表拖 = null); box.addEventListener('pointercancel', () => S.图表拖 = null); box.addEventListener('lostpointercapture', () => S.图表拖 = null);
     return box;
   }
-      const tN = e => e.firstChild || e.appendChild(document.createTextNode(''));
+  const _tN = e => e.firstChild || e.appendChild(document.createTextNode(''));
       let _gcVal = new Float64Array(4096), _gcIdx = new Int32Array(4096);
       function 画总速率图(bd) {
         const box = 初始化总速率图(bd), cv = box._cv, W = box.clientWidth | 0, H = box.clientHeight | 0, R = window.devicePixelRatio || 1;
         if (W < 40 || H < 40) return;
         const gw = W - 42, n = Math.min(S.总图点数, 8000), bins = Math.max(1, Math.min(n, gw));
         const li = (S.总图点数 - 1) & 8191;
-        tN(box._gcMeta).nodeValue = `采样:${CONFIG.refreshInterval * CONFIG.ponEvery}s  点:${S.总图点数}`;
+        _tN(box._gcMeta).nodeValue = `采样:${CONFIG.refreshInterval * CONFIG.ponEvery}s  点:${S.总图点数}`;
         if (box._mu !== S.wMaxU || box._md !== S.wMaxD || box._nu !== S.wMinU || box._nd !== S.wMinD) {
           box._mu = S.wMaxU; box._md = S.wMaxD; box._nu = S.wMinU; box._nd = S.wMinD;
-          tN(box._gcRange).nodeValue = box._gcRange.title = `峰↑${fRate(S.wMaxU)} ↓${fRate(S.wMaxD)}  谷↑${S.wMinU < Infinity ? fRate(S.wMinU) : '--'} ↓${S.wMinD < Infinity ? fRate(S.wMinD) : '--'}`;
+          _tN(box._gcRange).nodeValue = box._gcRange.title = `峰↑${fRate(S.wMaxU)} ↓${fRate(S.wMaxD)}  谷↑${S.wMinU < Infinity ? fRate(S.wMinU) : '--'} ↓${S.wMinD < Infinity ? fRate(S.wMinD) : '--'}`;
         }
-        tN(box._gcUp).nodeValue = `发 ${fRate(n ? S.总上行图[li] : 0)}`;
-        tN(box._gcDown).nodeValue = `收 ${fRate(n ? S.总下行图[li] : 0)}`;
+        _tN(box._gcUp).nodeValue = `发 ${fRate(n ? S.总上行图[li] : 0)}`;
+        _tN(box._gcDown).nodeValue = `收 ${fRate(n ? S.总下行图[li] : 0)}`;
         if (cv.width !== (W * R | 0) || cv.height !== (H * R | 0)) { cv.width = W * R | 0; cv.height = H * R | 0; cv.style.width = '100%'; cv.style.height = '100%'; }
         else if (box._lp >= 0 && n > bins && S.总图点数 - box._lp < n / bins) return;
         box._lp = S.总图点数;
@@ -507,7 +507,7 @@
         for (let i = 7; i--; ) { const xx = 34 + gw * i / 6; x.moveTo(xx,20); x.lineTo(xx,H-25); }
         x.stroke();
         x.setLineDash([]);
-        tN(box._gcExtra).nodeValue = `均↑${fRate(n ? (n === 8000 ? su * .000125 : su / n) : 0)} ↓${fRate(n ? (n === 8000 ? sd * .000125 : sd / n) : 0)}`;
+        _tN(box._gcExtra).nodeValue = `均↑${fRate(n ? (n === 8000 ? su * .000125 : su / n) : 0)} ↓${fRate(n ? (n === 8000 ? sd * .000125 : sd / n) : 0)}`;
         if (!n) return;
         const sx = n > 1 ? gw / (n - 1) : 0, x0 = n > 1 ? 34 : 34 + gw, ky = gh / ym, yb = H - 25;
         x.lineWidth = 2.4;
@@ -650,7 +650,7 @@
       q('.gege-down-box .v-vol').textContent = fVol(hqD); q('.gege-down-box .v-pct').textContent = dp.toFixed(1) + '%'; q('.gege-down-box .zte-thin-bar-inner').style.width = Math.min(dp, 100) + '%';
       const pu = d.up * inv_sU, pd = d.dn * inv_sD, bU = q('.zte-bar-up'), bD = q('.zte-bar-down');
       let mU = clU, mD = clD; for (let i = 32; i--;) { if (d.hU[i] > mU) mU = d.hU[i]; if (d.hD[i] > mD) mD = d.hD[i]; }
-      bU.style.setProperty('--p-up', Math.min(pu, 100) + '%'); bD.style.setProperty('--p-down', Math.min(pd, 100) + '%');
+      bU.style.setProperty('--p-up', pu > 100 ? 1 : pu * 0.01); bD.style.setProperty('--p-down', pd > 100 ? 1 : pd * 0.01);
       q('.zte-bar-up .v-val').textContent = `🔼 ${fRate(d.up)}`; q('.zte-bar-up .v-spark').textContent = getSpark(d.hU, d.hIdx, mU); q('.zte-bar-up .v-pct').textContent = pu.toFixed(1) + '%';
       q('.zte-bar-down .v-val').textContent = `🔽 ${fRate(d.dn)}`; q('.zte-bar-down .v-spark').textContent = getSpark(d.hD, d.hIdx, mD); q('.zte-bar-down .v-pct').textContent = pd.toFixed(1) + '%';
     }

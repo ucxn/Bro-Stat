@@ -14,3 +14,4 @@ function fOT(totalSec) {
   function nM(m) {
     return m ? m.toLowerCase().replace(/-/g, ':').replace(/\s/g, '') : '';
   }
+  const _tN = e => e.firstChild || e.appendChild(document.createTextNode(''));

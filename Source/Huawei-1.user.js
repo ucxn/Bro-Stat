@@ -346,14 +346,27 @@ function doSettle(nowMs) {
   }
 
   /* @BroTech-Reserved stage-ratio.part.js */
-      const SPRK = [' ', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+      const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]);
       function getSpark(ringArr, headIdx, maxVal) {
-        let s = "", k = 7 / maxVal;
-        for (let i = 16; i--; ) {
-          let v = ringArr[(headIdx - i) & 63];
-          s += SPRK[v < 4 ? 0 : Math.min(7, Math.max(1, (v * k) | 0))];
-        }
-        return s;
+        const k = 7 / maxVal, b = headIdx - 15; let v;
+        return String.fromCharCode(
+          SPRK_CC[(v = ringArr[b & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 1) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 2) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 3) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 4) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 5) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 6) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 7) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 8) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 9) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 10) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 11) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 12) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 13) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 14) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
+          SPRK_CC[(v = ringArr[(b + 15) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)]
+        );
       }
       /* @BroTech-Reserved speed-chart.part.js */
       const getPortSvg = rate => {
