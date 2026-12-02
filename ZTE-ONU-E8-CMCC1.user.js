@@ -368,7 +368,7 @@
 #bro-ont-ov .gege-section{margin-bottom:6px}#bro-ont-ov .gege-section:last-child{margin-bottom:0}
 #bro-ont-ov .config-title{font-size:16px;font-weight:bold;color:#333;margin:12px 0 4px;padding-bottom:4px}#bro-ont-ov .gege-section:first-child .config-title{margin-top:0}
 #bro-ont-ov .gege-empty-state{color:#999;font-size:14px;padding:0 0 12px 5px;border-bottom:1px solid #f0f0f0;margin-bottom:5px}
-#bro-ont-ov .gege-list-item{border-bottom:1px solid #f0f0f0;padding:7px 10px}#bro-ont-ov .gege-list-item:last-child{border-bottom:none}
+#bro-ont-ov .gege-list-item{content-visibility:auto;contain-intrinsic-size:auto 130px;border-bottom:1px solid #f0f0f0;padding:7px 10px}#bro-ont-ov .gege-list-item:last-child{border-bottom:none}
 #bro-ont-ov .config-item-box{display:flex;align-items:stretch;line-height:1.3}
 #bro-ont-ov .logo{width:33%;display:flex;flex-direction:row;align-items:center}
 #bro-ont-ov .dev-logo{width:44px;min-width:44px;margin-right:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -415,11 +415,27 @@
   };
 
   // —— 原生字符火花线：16 格，每格一次拓扑采样（默认 5s，整条 80 秒） ——
-  const SPRK = [' ', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+  const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]);
   function getSpark(ringArr, headIdx, maxVal) {
-    let s = '';
-    const k = 7 / maxVal; for (let i = 16; i--;) { const v = ringArr[(headIdx - i) & 31]; s += SPRK[v > 0 ? Math.min(7, Math.max(1, (v * k) | 0)) : 0]; }
-    return s;
+    const k = 7 / maxVal, b = headIdx - 15; let v;
+    return String.fromCharCode(
+      SPRK_CC[(v = ringArr[b & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 1) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 2) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 3) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 4) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 5) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 6) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 7) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 8) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 9) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 10) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 11) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 12) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 13) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 14) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0],
+      SPRK_CC[(v = ringArr[(b + 15) & 31]) > 0 ? (v >= maxVal ? 7 : ((v * k) | 0) || 1) : 0]
+    );
   }
 
   // —— 原生 WAN 总速率图（speed-chart-core）：看板内绝对定位，可在面板任意处拖动，右下角缩放 ——
@@ -443,46 +459,76 @@
     box.addEventListener('pointerup', () => S.图表拖 = null); box.addEventListener('pointercancel', () => S.图表拖 = null); box.addEventListener('lostpointercapture', () => S.图表拖 = null);
     return box;
   }
-  function 画总速率图(bd) {
-    const box = 初始化总速率图(bd), cv = box._cv, W = box.clientWidth | 0, H = box.clientHeight | 0, R = window.devicePixelRatio || 1;
-    if (W < 40 || H < 40) return;
-    if (cv.width !== (W * R | 0) || cv.height !== (H * R | 0)) { cv.width = W * R | 0; cv.height = H * R | 0; }
-    const x = box._cx; x.setTransform(R, 0, 0, R, 0, 0); x.clearRect(0, 0, W, H);
-    const l = 34, r = 8, t = 20, b = 25, gw = W - l - r, gh = H - t - b, n = Math.min(S.总图点数, 8000), st = S.总图点数 - n;
-    let ym = 1, su = 0, sd = 0;
-    for (let k = 0; k < n; k++) { const j = (st + k) & 8191, u = S.总上行图[j], d = S.总下行图[j]; if (u > ym) ym = u; if (d > ym) ym = d; su += u; sd += d; }
-    x.fillStyle = 'rgba(255,255,255,.58)'; x.strokeStyle = 'rgba(0,89,250,.88)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect ? x.roundRect(.5, .5, W - 1, H - 1, 8) : x.rect(.5, .5, W - 1, H - 1); x.fill(); x.stroke();
-    x.setLineDash([4, 4]); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
-    x.beginPath(); // 网格合成一条路径一次描边
-    for (let i = 5; i--;) { const y = t + gh * i * .25; x.moveTo(l, y); x.lineTo(W - r, y); }
-    for (let i = 7; i--;) { const xx = l + gw * i / 6; x.moveTo(xx, t); x.lineTo(xx, H - b); }
-    x.stroke();
-    x.setLineDash([]);
-    const li = (S.总图点数 - 1) & 8191, au = n ? su / n : 0, ad = n ? sd / n : 0;
-    box._gcMeta.textContent = `采样:${CONFIG.refreshInterval * CONFIG.ponEvery}s  点:${S.总图点数}`;
-    const rg = box._gcRange, rs = `峰↑${fRate(S.wMaxU)} ↓${fRate(S.wMaxD)}  谷↑${S.wMinU < Infinity ? fRate(S.wMinU) : '--'} ↓${S.wMinD < Infinity ? fRate(S.wMinD) : '--'}`; rg.textContent = rs; rg.title = rs;
-    box._gcUp.textContent = `发 ${fRate(n ? S.总上行图[li] : 0)}`;
-    box._gcDown.textContent = `收 ${fRate(n ? S.总下行图[li] : 0)}`;
-    box._gcExtra.textContent = `均↑${fRate(au)} ↓${fRate(ad)}`;
-    const 画线 = (arr, col) => {
-      if (!n) return;
-      x.strokeStyle = col; x.lineWidth = 2.4; x.beginPath();
-      const bins = Math.max(1, Math.min(n, gw | 0));
-      let first = !0;
-      if (bins === n) {
-        for (let k = 0; k < n; k++) { const xx = l + (n > 1 ? gw * k / (n - 1) : gw), yy = H - b - (arr[(st + k) & 8191] / ym) * gh; first ? (x.moveTo(xx, yy), first = !1) : x.lineTo(xx, yy); }
-      } else {
-        for (let q = 0; q < bins; q++) {
-          let a = q * n / bins | 0, z = (q + 1) * n / bins | 0, mn = Infinity, mx = -Infinity, mi = a, ma = a; if (z <= a) z = a + 1;
-          for (let k = a; k < z; k++) { const v = arr[(st + k) & 8191]; if (v < mn) { mn = v; mi = k; } if (v > mx) { mx = v; ma = k; } }
-          if (mi <= ma) { let xx = l + gw * mi / (n - 1), yy = H - b - (mn / ym) * gh; first ? (x.moveTo(xx, yy), first = !1) : x.lineTo(xx, yy); if (ma !== mi) { xx = l + gw * ma / (n - 1); yy = H - b - (mx / ym) * gh; x.lineTo(xx, yy); } }
-          else { let xx = l + gw * ma / (n - 1), yy = H - b - (mx / ym) * gh; first ? (x.moveTo(xx, yy), first = !1) : x.lineTo(xx, yy); xx = l + gw * mi / (n - 1); yy = H - b - (mn / ym) * gh; x.lineTo(xx, yy); }
+      const tN = e => e.firstChild || e.appendChild(document.createTextNode(''));
+      let _gcVal = new Float64Array(4096), _gcIdx = new Int32Array(4096);
+      function 画总速率图(bd) {
+        const box = 初始化总速率图(bd), cv = box._cv, W = box.clientWidth | 0, H = box.clientHeight | 0, R = window.devicePixelRatio || 1;
+        if (W < 40 || H < 40) return;
+        const gw = W - 42, n = Math.min(S.总图点数, 8000), bins = Math.max(1, Math.min(n, gw));
+        const li = (S.总图点数 - 1) & 8191;
+        tN(box._gcMeta).nodeValue = `采样:${CONFIG.refreshInterval * CONFIG.ponEvery}s  点:${S.总图点数}`;
+        if (box._mu !== S.wMaxU || box._md !== S.wMaxD || box._nu !== S.wMinU || box._nd !== S.wMinD) {
+          box._mu = S.wMaxU; box._md = S.wMaxD; box._nu = S.wMinU; box._nd = S.wMinD;
+          tN(box._gcRange).nodeValue = box._gcRange.title = `峰↑${fRate(S.wMaxU)} ↓${fRate(S.wMaxD)}  谷↑${S.wMinU < Infinity ? fRate(S.wMinU) : '--'} ↓${S.wMinD < Infinity ? fRate(S.wMinD) : '--'}`;
+        }
+        tN(box._gcUp).nodeValue = `发 ${fRate(n ? S.总上行图[li] : 0)}`;
+        tN(box._gcDown).nodeValue = `收 ${fRate(n ? S.总下行图[li] : 0)}`;
+        if (cv.width !== (W * R | 0) || cv.height !== (H * R | 0)) { cv.width = W * R | 0; cv.height = H * R | 0; cv.style.width = '100%'; cv.style.height = '100%'; }
+        else if (box._lp >= 0 && n > bins && S.总图点数 - box._lp < n / bins) return;
+        box._lp = S.总图点数;
+        const x = box._cx; x.setTransform(R,0,0,R,0,0); x.clearRect(0,0,W,H);
+        const gh = H - 45, st = S.总图点数 - n; let ym = 1, su = 0, sd = 0;
+        if (n > bins) {
+          if (_gcVal.length < (bins << 2)) { _gcVal = new Float64Array(bins << 2); _gcIdx = new Int32Array(bins << 2); }
+          const sp = n / bins + 1e-9;
+          let a = 0;
+          for (let q = 0; q < bins; q++) {
+            let z = (q + 1) * sp | 0; if (z <= a) z = a + 1;
+            let mnu = S.总上行图[(st + a) & 8191], mxu = mnu, miu = a, mau = a, mnd = S.总下行图[(st + a) & 8191], mxd = mnd, mid = a, mad = a;
+            su += mnu; sd += mnd;
+            for (let k = a + 1; k < z; k++) {
+              const u = S.总上行图[(st + k) & 8191], d = S.总下行图[(st + k) & 8191];
+              su += u; sd += d;
+              if (u < mnu) { mnu = u; miu = k; } else if (u > mxu) { mxu = u; mau = k; }
+              if (d < mnd) { mnd = d; mid = k; } else if (d > mxd) { mxd = d; mad = k; }
+            }
+            if (mxu > ym) ym = mxu; if (mxd > ym) ym = mxd;
+            _gcVal[q << 2] = mnu; _gcVal[(q << 2) + 1] = mxu; _gcVal[(q << 2) + 2] = mnd; _gcVal[(q << 2) + 3] = mxd;
+            _gcIdx[q << 2] = miu; _gcIdx[(q << 2) + 1] = mau; _gcIdx[(q << 2) + 2] = mid; _gcIdx[(q << 2) + 3] = mad;
+            a = z;
+          }
+        } else {
+          for (let k = 0; k < n; k++) { const u = S.总上行图[(st + k) & 8191], d = S.总下行图[(st + k) & 8191]; if (u > ym) ym = u; if (d > ym) ym = d; su += u; sd += d; }
+        }
+        x.fillStyle = 'rgba(255,255,255,.58)'; x.strokeStyle = 'rgba(0,89,250,.88)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect ? x.roundRect(.5,.5,W-1,H-1,8) : x.rect(.5,.5,W-1,H-1); x.fill(); x.stroke();
+        x.setLineDash([4,4]); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
+        x.beginPath();
+        for (let i = 5; i--; ) { const y = 20 + gh * i * .25; x.moveTo(34,y); x.lineTo(W-8,y); }
+        for (let i = 7; i--; ) { const xx = 34 + gw * i / 6; x.moveTo(xx,20); x.lineTo(xx,H-25); }
+        x.stroke();
+        x.setLineDash([]);
+        tN(box._gcExtra).nodeValue = `均↑${fRate(n ? (n === 8000 ? su * .000125 : su / n) : 0)} ↓${fRate(n ? (n === 8000 ? sd * .000125 : sd / n) : 0)}`;
+        if (!n) return;
+        const sx = n > 1 ? gw / (n - 1) : 0, x0 = n > 1 ? 34 : 34 + gw, ky = gh / ym, yb = H - 25;
+        x.lineWidth = 2.4;
+        if (n > bins) {
+          for (let line = 0; line < 2; line++) {
+            x.strokeStyle = line ? '#006400' : '#ff1b00'; x.beginPath();
+            for (let q = 0; q < bins; q++) {
+              const o = (q << 2) + (line << 1), mn = _gcVal[o], mx = _gcVal[o + 1], mi = _gcIdx[o], ma = _gcIdx[o + 1];
+              if (mi <= ma) { q ? x.lineTo(x0 + sx * mi, yb - mn * ky) : x.moveTo(x0 + sx * mi, yb - mn * ky); if (ma !== mi) x.lineTo(x0 + sx * ma, yb - mx * ky); }
+              else { q ? x.lineTo(x0 + sx * ma, yb - mx * ky) : x.moveTo(x0 + sx * ma, yb - mx * ky); x.lineTo(x0 + sx * mi, yb - mn * ky); }
+            }
+            x.stroke();
+          }
+        } else {
+          for (let line = 0; line < 2; line++) {
+            x.strokeStyle = line ? '#006400' : '#ff1b00'; x.beginPath();
+            for (let k = 0; k < n; k++) k ? x.lineTo(x0 + sx * k, yb - (line ? S.总下行图 : S.总上行图)[(st + k) & 8191] * ky) : x.moveTo(x0 + sx * k, yb - (line ? S.总下行图 : S.总上行图)[(st + k) & 8191] * ky);
+            x.stroke();
+          }
         }
       }
-      x.stroke();
-    };
-    画线(S.总上行图, '#ff1b00'); 画线(S.总下行图, '#006400');
-  }
 
   // —— 原生驾驶舱看板（uiLayout 1），按光猫能拿到的数据换了行内口径 ——
   const BOARD = `<div class="geek-row"><span class="geek-label">WAN口速率</span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-wan-up-bytes"></span><span class="c-down geek-fixed-width" id="gb-wan-down-bytes"></span><span style="margin-left:5px"><span class="c-up" id="gb-wan-up-bps"></span> | <span class="c-down" id="gb-wan-down-bps"></span></span></div><div class="geek-right-box" style="font-weight:normal;color:#666"><span style="color:#333">PON口：</span><span id="gb-wan-port"></span></div></div>
