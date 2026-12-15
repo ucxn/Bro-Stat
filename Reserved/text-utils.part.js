@@ -11,7 +11,13 @@ function fOT(totalSec) {
         ? `${d}天${h}时${m}分${s}秒`
         : `${h}小时${m}分${s}秒`;}
 
+  const _macC = new Map();
   function nM(m) {
-    return m ? m.toLowerCase().replace(/-/g, ':').replace(/\s/g, '') : '';
+    if (!m) return '';
+    let r = _macC.get(m);
+    if (r !== void 0) return r;
+    if (_macC.size > 256) _macC.clear();
+    _macC.set(m, r = m.toLowerCase().replace(/-/g, ':').replace(/\s/g, ''));
+    return r;
   }
   const _tN = e => e.firstChild || e.appendChild(document.createTextNode(''));

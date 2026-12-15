@@ -43,28 +43,29 @@ function 记总速率图(u, d) {
         else if (box._lp >= 0 && n > bins && S.总图点数 - box._lp < n / bins) return;
         box._lp = S.总图点数;
         const x = box._cx; x.setTransform(R,0,0,R,0,0); x.clearRect(0,0,W,H);
-        const st = S.总图点数 - n; let ym = 1, su = 0, sd = 0;
+        const AU = S.总上行图, AD = S.总下行图, st = S.总图点数 - n; let ym = 1, su = 0, sd = 0;
         if (n > bins) {
           if (_gcVal.length < (bins << 2)) { _gcVal = new Float64Array(bins << 2); _gcIdx = new Int32Array(bins << 2); }
           const sp = n / bins + 1e-9;
           let a = 0;
           for (let q = 0; q < bins; q++) {
             let z = (q + 1) * sp | 0; if (z <= a) z = a + 1;
-            let mnu = S.总上行图[(st + a) & 8191], mxu = mnu, miu = a, mau = a, mnd = S.总下行图[(st + a) & 8191], mxd = mnd, mid = a, mad = a;
+            let mnu = AU[(st + a) & 8191], mxu = mnu, miu = a, mau = a, mnd = AD[(st + a) & 8191], mxd = mnd, mid = a, mad = a;
             su += mnu; sd += mnd;
             for (let k = a + 1; k < z; k++) {
-              const u = S.总上行图[(st + k) & 8191], d = S.总下行图[(st + k) & 8191];
+              const u = AU[(st + k) & 8191], d = AD[(st + k) & 8191];
               su += u; sd += d;
               if (u < mnu) { mnu = u; miu = k; } else if (u > mxu) { mxu = u; mau = k; }
               if (d < mnd) { mnd = d; mid = k; } else if (d > mxd) { mxd = d; mad = k; }
             }
             if (mxu > ym) ym = mxu; if (mxd > ym) ym = mxd;
-            _gcVal[q << 2] = mnu; _gcVal[(q << 2) + 1] = mxu; _gcVal[(q << 2) + 2] = mnd; _gcVal[(q << 2) + 3] = mxd;
-            _gcIdx[q << 2] = miu; _gcIdx[(q << 2) + 1] = mau; _gcIdx[(q << 2) + 2] = mid; _gcIdx[(q << 2) + 3] = mad;
+            const o = q << 2;
+            _gcVal[o] = mnu; _gcVal[o + 1] = mxu; _gcVal[o + 2] = mnd; _gcVal[o + 3] = mxd;
+            _gcIdx[o] = miu; _gcIdx[o + 1] = mau; _gcIdx[o + 2] = mid; _gcIdx[o + 3] = mad;
             a = z;
           }
         } else {
-          for (let k = 0; k < n; k++) { const u = S.总上行图[(st + k) & 8191], d = S.总下行图[(st + k) & 8191]; if (u > ym) ym = u; if (d > ym) ym = d; su += u; sd += d; }
+          for (let k = 0; k < n; k++) { const u = AU[(st + k) & 8191], d = AD[(st + k) & 8191]; if (u > ym) ym = u; if (d > ym) ym = d; su += u; sd += d; }
         }
         x.fillStyle = 'rgba(255,255,255,.58)'; x.strokeStyle = 'rgba(0,89,250,.88)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect ? x.roundRect(.5,.5,W-1,H-1,8) : x.rect(.5,.5,W-1,H-1); x.fill(); x.stroke();
         x.setLineDash([4,4]); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
@@ -89,8 +90,9 @@ function 记总速率图(u, d) {
           }
         } else {
           for (let line = 0; line < 2; line++) {
+            const arr = line ? AD : AU;
             x.strokeStyle = line ? '#006400' : '#ff1b00'; x.beginPath();
-            for (let k = 0; k < n; k++) k ? x.lineTo(x0 + sx * k, yb - (line ? S.总下行图 : S.总上行图)[(st + k) & 8191] * ky) : x.moveTo(x0 + sx * k, yb - (line ? S.总下行图 : S.总上行图)[(st + k) & 8191] * ky);
+            for (let k = 0; k < n; k++) k ? x.lineTo(x0 + sx * k, yb - arr[(st + k) & 8191] * ky) : x.moveTo(x0 + sx * k, yb - arr[(st + k) & 8191] * ky);
             x.stroke();
           }
         }

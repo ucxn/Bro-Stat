@@ -156,6 +156,7 @@ the project’s primary license are fully and continuously complied with.
 
 (function () {
   'use strict';
+  const { Math, Date, Number, String, Array, Object, RegExp, Set, Map, JSON, Error, Promise, Blob, URL, Float64Array, Int32Array, Uint32Array, Uint16Array, Uint8Array, DOMParser, MutationObserver, AbortController, FormData, URLSearchParams, XMLHttpRequest, parseInt, parseFloat, isNaN, isFinite, Infinity, NaN, encodeURIComponent, decodeURIComponent, console, performance, document, location, navigator, localStorage } = globalThis, undefined = void 0;
 
   console.log(`🚀 哥哥科技 V${(typeof GM_info !== 'undefined' && GM_info.script?.version) || '5.9.9'} 引擎已装载...`);
 
@@ -496,10 +497,10 @@ function doSettle(nowMs) {
   // 设备卡片缓存（it._gege）的模板：每张卡片从它复制，所有卡片共用一个隐藏类；数值键给 -1、字符串键给 undefined，保证第一帧的比较一定成立
   const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined, bU: undefined, bUPct: undefined, bUSpk: undefined, bUVal: undefined, dBox: undefined, dBoxBar: undefined, dBoxPct: undefined, dBoxVol: undefined, devIntro: undefined, enh: undefined, info: undefined, ipNode: undefined, rBox: undefined, rBoxBar: undefined, rBoxDn: undefined, rBoxPort: undefined, rBoxUp: undefined, rtPct: undefined, speed: undefined, timeNode: undefined, upBar: undefined, upBox: undefined, upPct: undefined, upVol: undefined, zBadge: undefined,
     kU: -1, kB: -1, kD: -1, kPU: -1, kPD: -1, rU: -1, rD: -1, kC: undefined, kCol: undefined, pt: undefined };
-  const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]), _spB = new Uint16Array(27);
+  const _spB = new Array(27);
   function getSpark(ringArr, headIdx, maxVal, minVal = 0) {
     const k = 7 / maxVal, b = headIdx - 26;
-    for (let i = 0, v; i < 27; i++) _spB[i] = SPRK_CC[(v = ringArr[(b + i) & 63]) < minVal ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)];
+    for (let i = 0, v; i < 27; i++) _spB[i] = (v = ringArr[(b + i) & 63]) < minVal ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1);
     return String.fromCharCode.apply(null, _spB);
   }
       /* @BroTech-Reserved speed-chart.part.js */

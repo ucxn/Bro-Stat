@@ -156,6 +156,7 @@ the project’s primary license are fully and continuously complied with.
 
 (function () {
   'use strict';
+  const { Math, Date, Number, String, Array, Object, RegExp, Set, Map, JSON, Error, Promise, Blob, URL, Float64Array, Int32Array, Uint32Array, Uint16Array, Uint8Array, DOMParser, MutationObserver, AbortController, FormData, URLSearchParams, XMLHttpRequest, parseInt, parseFloat, isNaN, isFinite, Infinity, NaN, encodeURIComponent, decodeURIComponent, console, performance, document, location, navigator, localStorage } = globalThis, undefined = void 0;
 
   console.log("🚀 哥哥科技 V5.9.9 引擎已装载...");
 
@@ -453,10 +454,10 @@ function doSettle(nowMs) {
     }
   }
   /* @BroTech-Reserved stage-ratio.part.js */
-  const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]), _spB = new Uint16Array(30);
+  const _spB = new Array(30);
   function getSpark(ringArr, headIdx, maxVal, minVal = 0) {
     const k = 7 / maxVal, b = headIdx - 29;
-    for (let i = 0, v; i < 30; i++) _spB[i] = SPRK_CC[(v = ringArr[(b + i) & 63]) < minVal ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)];
+    for (let i = 0, v; i < 30; i++) _spB[i] = (v = ringArr[(b + i) & 63]) < minVal ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1);
     return String.fromCharCode.apply(null, _spB);
   }
   function 取网口图标(速率 = 0) {
