@@ -272,7 +272,7 @@ const F_ARR_8 = ['0', '[1/8]', '[2/8]', '[3/8]', '[4/8]', '[5/8]', '[6/8]', '[7/
     if (!s) return '';
     s = String(s);
     if (!/%[0-9a-fA-F]{2}/.test(s)) return s;
-    try { return decodeURIComponent(s); } catch (_) { return s; }
+    try { return decodeURIComponent(s); } catch { return s; }
   }
 
   const st = document.createElement('style');

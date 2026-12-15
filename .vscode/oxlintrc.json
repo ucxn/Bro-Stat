@@ -1,0 +1,33 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "env": {
+    "browser": true,
+    "es2024": true
+  },
+  "globals": {
+    "GM_getValue": "readonly",
+    "GM_setValue": "readonly",
+    "GM_deleteValue": "readonly",
+    "GM_xmlhttpRequest": "readonly",
+    "GM_addStyle": "readonly",
+    "GM_registerMenuCommand": "readonly",
+    "unsafeWindow": "readonly",
+    "CAT_userConfig": "readonly"
+  },
+  "rules": {
+    "eslint/no-unused-expressions": ["error", { "allowShortCircuit": true, "allowTernary": true }],
+    "eslint/no-underscore-dangle": "off",
+    "eslint/no-shadow-restricted-names": "off",
+    "eslint/no-shadow": "off",
+    "eslint/prefer-const": "off",
+    "unicorn/prefer-add-event-listener": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/no-array-reverse": "off",
+    "unicorn/no-array-sort": "off"
+  }
+}

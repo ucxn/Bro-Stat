@@ -33,7 +33,7 @@
 
 (function () {
   'use strict';
-  const { Math, Date, Number, String, Array, Object, RegExp, Set, Map, JSON, Error, Promise, Blob, URL, Float64Array, Int32Array, Uint32Array, Uint16Array, Uint8Array, DOMParser, MutationObserver, AbortController, FormData, URLSearchParams, XMLHttpRequest, parseInt, parseFloat, isNaN, isFinite, Infinity, NaN, encodeURIComponent, decodeURIComponent, console, performance, document, location, navigator, localStorage } = globalThis, undefined = void 0;
+  const { Math, Date, Number, String, Array, Object, Set, Map, JSON, Blob, URL, Float64Array, Int32Array, XMLHttpRequest, parseFloat, Infinity, decodeURIComponent, console, performance, document } = globalThis, undefined = void 0;
   console.log("🚀 哥哥科技 V5.9.9 引擎已装载...");
 
   // ======== [0] 用户极客环境变量配置区 ========
@@ -176,7 +176,7 @@ const F_ARR_8 = ['0', '[1/8]', '[2/8]', '[3/8]', '[4/8]', '[5/8]', '[6/8]', '[7/
     if (!s) return '';
     s = String(s);
     if (!/%[0-9a-fA-F]{2}/.test(s)) return s;
-    try { return decodeURIComponent(s); } catch (_) { return s; }
+    try { return decodeURIComponent(s); } catch { return s; }
   }
 
   const st = document.createElement('style');
@@ -439,7 +439,7 @@ function doSettle(nowMs) {
     }
   };
 
-const _spB = new Array(64);
+const _spB = Array.from({ length: 64 }, () => 0);
       function getSpark(ringArr, headIdx, maxVal) {
         const k = 7 / maxVal, b = headIdx - 63;
         for (let i = 0, v; i < 64; i++) _spB[i] = (v = ringArr[(b + i) & 127]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1);

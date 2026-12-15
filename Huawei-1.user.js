@@ -30,7 +30,7 @@
 
 (function () {
   'use strict';
-  const { Math, Date, Number, String, Array, Object, RegExp, Set, Map, JSON, Error, Promise, Blob, URL, Float64Array, Int32Array, Uint32Array, Uint16Array, Uint8Array, DOMParser, MutationObserver, AbortController, FormData, URLSearchParams, XMLHttpRequest, parseInt, parseFloat, isNaN, isFinite, Infinity, NaN, encodeURIComponent, decodeURIComponent, console, performance, document, location, navigator, localStorage } = globalThis, undefined = void 0;
+  const { Math, Date, Number, String, Array, Object, Set, Map, JSON, Blob, URL, Float64Array, Int32Array, parseFloat, Infinity, decodeURIComponent, console, performance, document } = globalThis, undefined = void 0;
 
   console.log("🚀 哥哥科技 V5.9.9 引擎已装载...");
 
@@ -104,7 +104,7 @@ async function gWT() {
     return str ? String(str).replace(/[&<>'"]/g, m => ESC_MAP[m]) : '';
   }
   const Phys = { p: Object.create(null), wU: undefined, wD: undefined, tU: 0, tD: 0, lT: undefined, _pM: null, _wID: null };
-  let isF = !1, lCxt = null, lCxtT = null;
+  let isF = !1, lCxt = null;
   const 版本号 = (typeof GM_info !== 'undefined' && GM_info.script?.version) || '环境不支持获取版本号';
   function fB(bps) {
         if (bps > 1e9) return `${Math.round(bps * 1e-6)} Mbit/s`;
@@ -1129,7 +1129,7 @@ async function eBET(fW = !0) {
       if (lR.ok) {
         const hostText = await lR.text();
         try {
-          if (Array.isArray(JSON.parse(hostText))) { lCxt = hostText; lCxtT = lST = performance.now(); }
+          if (Array.isArray(JSON.parse(hostText))) { lCxt = hostText; lST = performance.now(); }
         } catch (e) { console.warn('[Huawei] HostInfo 响应无效，保持上次真值', e); }
       }
       if (fW) await rSD(wT, wST, lST);
@@ -1145,6 +1145,7 @@ async function eBET(fW = !0) {
     let 信道24 = S.信道24 ?? 6, 信道5 = S.信道5 ?? 60, 读到24 = !1, 读到5 = !1;
     for (const type of [1, 3]) {
       try {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- 按类型串行短路探测，命中即 break
         const d = await (await fetch(`/api/system/diagnose_wlan_basic?type=${type}&_=${Date.now()}`)).json(), c = +d.Channel;
         if (c >= 1 && c <= 13) { 信道24 = c; 读到24 = !0; break; }
       } catch {}

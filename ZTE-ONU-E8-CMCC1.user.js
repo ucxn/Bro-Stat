@@ -34,7 +34,7 @@
 
 (function () {
   'use strict';
-  const { Math, Date, Number, String, Array, Object, RegExp, Set, Map, JSON, Error, Promise, Blob, URL, Float64Array, Int32Array, Uint32Array, Uint16Array, Uint8Array, DOMParser, MutationObserver, AbortController, FormData, URLSearchParams, XMLHttpRequest, parseInt, parseFloat, isNaN, isFinite, Infinity, NaN, encodeURIComponent, decodeURIComponent, console, performance, document, location, navigator, localStorage } = globalThis, undefined = void 0;
+  const { Math, Date, Number, String, Object, Set, Map, Error, Blob, URL, Float64Array, Int32Array, Uint8Array, parseInt, parseFloat, isFinite, Infinity, console, performance, document, location } = globalThis, undefined = void 0;
   const _w = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
   if (window.top !== window.self || _w.__BRO_ONT__) return;
   // 光猫的报错页（400 Bad Request / 403 Forbidden）是一次带着过期令牌的表单提交的回应：F5 只会原样重放那次提交，
@@ -154,10 +154,15 @@
         if (k === '信道') cur.ch = +v; else if (k === '收包数/字节数') cur.rxB = slashBytes(v); else if (k === '发包数/字节数') cur.txB = slashBytes(v);
       }
     }
-    const out = blocks.map((b, i) => {
-      const k = ks[i] ?? i, ssid = htmlNum(d['ESSID' + k] || '');
-      return { ...b, name: `SSID${k + 1}`, ssid, band: (b.ch > 14 || (!b.ch && k >= 4)) ? '5G' : '2.4G' };
-    }).filter(b => isFinite(b.rxB) && isFinite(b.txB));
+    const out = [];
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (!isFinite(b.rxB) || !isFinite(b.txB)) continue;
+      const k = ks[i] ?? i;
+      b.name = `SSID${k + 1}`; b.ssid = htmlNum(d['ESSID' + k] || '');
+      b.band = (b.ch > 14 || (!b.ch && k >= 4)) ? '5G' : '2.4G';
+      out.push(b);
+    }
     if (!out.length) throw new Error('Wi-Fi 页无有效数据');
     return out;
   }
@@ -321,6 +326,7 @@
   function reloadOfficial() { // 官方内容页重新加载一次，拿到当前有效的令牌（顶栏 top.gch 不带令牌，不用管）
     S.reloadOfficial = false; S.keepAt = Date.now(); // 重载后是新页面、新定时器，从此刻起重新计时，打开面板的第一轮不续期
     const f = document.getElementById('mainFrame');
+    // oxlint-disable-next-line eslint/no-self-assign -- 故意触发 iframe GET 刷新，避免 reload() 重复提交 POST
     if (f?.contentWindow) f.contentWindow.location.href = f.contentWindow.location.href;
   }
 
@@ -705,7 +711,7 @@
     const wl = new Set(dv.filter(d => d.online).map(d => d.mac));
     const oth = S.list.filter(x => !wl.has(x.mac));
     $('#zo-other').innerHTML = oth.length ? `<table><tr><th>设备</th><th>IP</th><th>MAC</th><th>端口</th><th>类型</th><th>RSSI</th><th>协商</th><th>剩余租期</th></tr>`
-      + oth.map(x => `<tr class="${/^SSID/.test(x.port) && !x.rssi ? 'off' : ''}"><td>${esc(x.name)}</td><td>${esc(x.ip)}</td><td>${esc(x.mac)}</td><td>${esc(x.port)}</td><td>${esc(x.type)}</td><td>${esc(x.rssi || '--')}</td><td>${esc(x.speed || '--')}</td><td>${fDur(x.lease)}</td></tr>`).join('') + '</table>' : '<span class="mu">--</span>';
+      + oth.map(x => `<tr class="${(x.port || '').startsWith('SSID') && !x.rssi ? 'off' : ''}"><td>${esc(x.name)}</td><td>${esc(x.ip)}</td><td>${esc(x.mac)}</td><td>${esc(x.port)}</td><td>${esc(x.type)}</td><td>${esc(x.rssi || '--')}</td><td>${esc(x.speed || '--')}</td><td>${fDur(x.lease)}</td></tr>`).join('') + '</table>' : '<span class="mu">--</span>';
   }
 
   _w.__BRO_ONT__ = { S, CONFIG, start, render, Diff, Integ }; // 供控制台调试

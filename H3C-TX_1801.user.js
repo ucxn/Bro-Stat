@@ -29,7 +29,7 @@
 
 (function () {
   'use strict';
-  const { Math, Date, Number, String, Array, Object, RegExp, Set, Map, JSON, Error, Promise, Blob, URL, Float64Array, Int32Array, Uint32Array, Uint16Array, Uint8Array, DOMParser, MutationObserver, AbortController, FormData, URLSearchParams, XMLHttpRequest, parseInt, parseFloat, isNaN, isFinite, Infinity, NaN, encodeURIComponent, decodeURIComponent, console, performance, document, location, navigator, localStorage } = globalThis, undefined = void 0;
+  const { Math, Date, Number, String, Object, RegExp, Set, Map, Blob, URL, Float64Array, Int32Array, parseFloat, Infinity, console, performance, document } = globalThis, undefined = void 0;
 
   console.log("🚀 哥哥科技 V5.9.9 终极引擎已装载...");
 

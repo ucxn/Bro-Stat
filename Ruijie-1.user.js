@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-  const { Math, Date, Number, String, Array, Object, RegExp, Set, Map, JSON, Error, Promise, Blob, URL, Float64Array, Int32Array, Uint32Array, Uint16Array, Uint8Array, DOMParser, MutationObserver, AbortController, FormData, URLSearchParams, XMLHttpRequest, parseInt, parseFloat, isNaN, isFinite, Infinity, NaN, encodeURIComponent, decodeURIComponent, console, performance, document, location, navigator, localStorage } = globalThis, undefined = void 0;
+  const { Math, Date, Number, String, Array, Object, Set, Map, JSON, Error, Promise, Blob, URL, Float64Array, Int32Array, parseInt, parseFloat, isFinite, Infinity, console, performance, document } = globalThis, undefined = void 0;
 
   const _w = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
@@ -191,7 +191,7 @@
   // 差值先模 2^32 再折算到 ±2^31；负值或超出物理上限视为掉线重连/归零，交给计数回退逻辑处理。
   function 锐计数(key, s, now) {
     let v;
-    try { v = BigInt(s || 0); } catch (e) { return 锐.计数[key]?.acc ?? 0; }
+    try { v = BigInt(s || 0); } catch { return 锐.计数[key]?.acc ?? 0; }
     const 绝对 = () => { let x = v >= 9223372036854775808n ? v - 18446744073709551616n : v; if (x < 0n) x += 4294967296n; return Number(x) * 8; };
     const c = 锐.计数[key];
     if (!c) return (锐.计数[key] = { v, acc: 绝对(), t: now }).acc;

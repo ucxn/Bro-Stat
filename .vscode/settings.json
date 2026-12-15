@@ -1,0 +1,9 @@
+{
+  "oxc.configPath": ".vscode/oxlintrc.json",
+  "oxc.lint.run": "onType",
+  "js/ts.tsserver.experimental.enableProjectDiagnostics": true,
+  "js/ts.suggestionActions.enabled": true,
+  "js/ts.inlayHints.parameterNames.enabled": "literals",
+  "js/ts.inlayHints.variableTypes.enabled": false,
+  "editor.formatOnSave": false
+}

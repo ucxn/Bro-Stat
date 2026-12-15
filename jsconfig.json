@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "checkJs": false
+  },
+  "include": [
+    "*.user.js",
+    ".vscode/gm.d.ts"
+  ],
+  "exclude": [
+    "Reserved",
+    "Source",
+    "history",
+    "HACS智能家居联动",
+    "Home Assistant"
+  ]
+}

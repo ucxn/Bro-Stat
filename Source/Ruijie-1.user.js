@@ -321,7 +321,7 @@ the project’s primary license are fully and continuously complied with.
   // 差值先模 2^32 再折算到 ±2^31；负值或超出物理上限视为掉线重连/归零，交给计数回退逻辑处理。
   function 锐计数(key, s, now) {
     let v;
-    try { v = BigInt(s || 0); } catch (e) { return 锐.计数[key]?.acc ?? 0; }
+    try { v = BigInt(s || 0); } catch { return 锐.计数[key]?.acc ?? 0; }
     const 绝对 = () => { let x = v >= 9223372036854775808n ? v - 18446744073709551616n : v; if (x < 0n) x += 4294967296n; return Number(x) * 8; };
     const c = 锐.计数[key];
     if (!c) return (锐.计数[key] = { v, acc: 绝对(), t: now }).acc;

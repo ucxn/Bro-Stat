@@ -7,5 +7,4 @@ if (dD < cS.dpD * 1.1 || dD < cS.dpD + CONFIG.宽带最大外网下行速率 * C
               cS.aR = 0;
             }
             cS.dpU = 0; cS.dpD = 0;
-          }
-        }
+          }}

@@ -454,7 +454,7 @@ function doSettle(nowMs) {
     }
   }
   /* @BroTech-Reserved stage-ratio.part.js */
-  const _spB = new Array(30);
+  const _spB = Array.from({ length: 30 }, () => 0);
   function getSpark(ringArr, headIdx, maxVal, minVal = 0) {
     const k = 7 / maxVal, b = headIdx - 29;
     for (let i = 0, v; i < 30; i++) _spB[i] = (v = ringArr[(b + i) & 63]) < minVal ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1);
@@ -645,7 +645,7 @@ S.rTick = (S.rTick + 1) & 3;
         }
         /* @BroTech-Reserved device-loop-official.part.js */
         let rRs = cC.rssi | 0, 有线 = !/^wl/i.test(cC.iface || ''),
-            pRs = Math.round((rRs - (cC.iface === 'wl0' ? RSSI频率补偿 : 0)) * 1.6666666666666667 + 133.33333333333333),
+            pRs = Math.round((rRs - (cC.iface === 'wl0' ? RSSI频率补偿 : 0)) * 1.6666666666666667 + 133.33333333333334),
             图标RSSI = cC.iface === 'wl0' ? rRs - 5 : rRs;
         let logo = cache.logo ??= it.querySelector('.dev-logo');
         if (logo) {

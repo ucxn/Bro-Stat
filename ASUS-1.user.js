@@ -33,7 +33,7 @@
 
 (function () {
   'use strict';
-  const { Math, Date, Number, String, Array, Object, RegExp, Set, Map, JSON, Error, Promise, Blob, URL, Float64Array, Int32Array, Uint32Array, Uint16Array, Uint8Array, DOMParser, MutationObserver, AbortController, FormData, URLSearchParams, XMLHttpRequest, parseInt, parseFloat, isNaN, isFinite, Infinity, NaN, encodeURIComponent, decodeURIComponent, console, performance, document, location, navigator, localStorage } = globalThis, undefined = void 0;
+  const { Math, Date, Number, String, Array, Object, Set, Map, JSON, Error, Blob, URL, Float64Array, Int32Array, parseFloat, Infinity, encodeURIComponent, console, performance, document } = globalThis, undefined = void 0;
 
   console.log("🚀 哥哥科技 V5.9.9 引擎已装载...");
 
@@ -420,7 +420,7 @@ function doSettle(nowMs) {
         return (Math.abs(L_int - W) < Math.abs(L_hp - W) ? L_int : L_hp) / W;
     }
   };
-  const _spB = new Array(30);
+  const _spB = Array.from({ length: 30 }, () => 0);
   function getSpark(ringArr, headIdx, maxVal, minVal = 0) {
     const k = 7 / maxVal, b = headIdx - 29;
     for (let i = 0, v; i < 30; i++) _spB[i] = (v = ringArr[(b + i) & 63]) < minVal ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1);
@@ -802,7 +802,7 @@ S.rTick = (S.rTick + 1) & 3;
               cS = S.cls[m] || { intUp: 0, intDn: 0, onS: 0 };
         let cache = it._gege || (it._gege = {});
         let rRs = cC.rssi | 0, 有线 = !/^wl/i.test(cC.iface || ''),
-            pRs = Math.round((rRs - (cC.iface === 'wl0' ? RSSI频率补偿 : 0)) * 1.6666666666666667 + 133.33333333333333),
+            pRs = Math.round((rRs - (cC.iface === 'wl0' ? RSSI频率补偿 : 0)) * 1.6666666666666667 + 133.33333333333334),
             图标RSSI = cC.iface === 'wl0' ? rRs - 5 : rRs;
         let logo = cache.logo ??= it.querySelector('.dev-logo');
         if (logo) {
