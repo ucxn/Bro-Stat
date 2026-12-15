@@ -30,6 +30,7 @@
 
 (function () {
   'use strict';
+  const { Math, Date, Number, String, Array, Object, RegExp, Set, Map, JSON, Error, Promise, Blob, URL, Float64Array, Int32Array, Uint32Array, Uint16Array, Uint8Array, DOMParser, MutationObserver, AbortController, FormData, URLSearchParams, XMLHttpRequest, parseInt, parseFloat, isNaN, isFinite, Infinity, NaN, encodeURIComponent, decodeURIComponent, console, performance, document, location, navigator, localStorage } = globalThis, undefined = void 0;
 
   console.log("🚀 哥哥科技 V5.9.9 引擎已装载...");
 
@@ -151,8 +152,14 @@ function fBy(bps) {
         ? `${d}天${h}时${m}分${s}秒`
         : `${h}小时${m}分${s}秒`;}
 
+  const _macC = new Map();
   function nM(m) {
-    return m ? m.toLowerCase().replace(/-/g, ':').replace(/\s/g, '') : '';
+    if (!m) return '';
+    let r = _macC.get(m);
+    if (r !== void 0) return r;
+    if (_macC.size > 256) _macC.clear();
+    _macC.set(m, r = m.toLowerCase().replace(/-/g, ':').replace(/\s/g, ''));
+    return r;
   }
   const _tN = e => e.firstChild || e.appendChild(document.createTextNode(''));
 
@@ -414,26 +421,25 @@ function doSettle(nowMs) {
         return (Math.abs(L_int - W) < Math.abs(L_hp - W) ? L_int : L_hp) / W;
     }
   };
-      const SPRK_CC = new Uint16Array([32, 9602, 9603, 9604, 9605, 9606, 9607, 9608]);
       function getSpark(ringArr, headIdx, maxVal) {
         const k = 7 / maxVal, b = headIdx - 15; let v;
         return String.fromCharCode(
-          SPRK_CC[(v = ringArr[b & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 1) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 2) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 3) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 4) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 5) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 6) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 7) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 8) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 9) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 10) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 11) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 12) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 13) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 14) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)],
-          SPRK_CC[(v = ringArr[(b + 15) & 63]) < 4 ? 0 : (v >= maxVal ? 7 : ((v * k) | 0) || 1)]
+          (v = ringArr[b & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 1) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 2) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 3) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 4) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 5) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 6) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 7) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 8) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 9) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 10) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 11) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 12) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 13) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 14) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1),
+          (v = ringArr[(b + 15) & 63]) < 4 ? 32 : 9601 + (v >= maxVal ? 7 : ((v * k) | 0) || 1)
         );
       }
       let wu = '', wa;
@@ -481,28 +487,29 @@ function 记总速率图(u, d) {
         else if (box._lp >= 0 && n > bins && S.总图点数 - box._lp < n / bins) return;
         box._lp = S.总图点数;
         const x = box._cx; x.setTransform(R,0,0,R,0,0); x.clearRect(0,0,W,H);
-        const st = S.总图点数 - n; let ym = 1, su = 0, sd = 0;
+        const AU = S.总上行图, AD = S.总下行图, st = S.总图点数 - n; let ym = 1, su = 0, sd = 0;
         if (n > bins) {
           if (_gcVal.length < (bins << 2)) { _gcVal = new Float64Array(bins << 2); _gcIdx = new Int32Array(bins << 2); }
           const sp = n / bins + 1e-9;
           let a = 0;
           for (let q = 0; q < bins; q++) {
             let z = (q + 1) * sp | 0; if (z <= a) z = a + 1;
-            let mnu = S.总上行图[(st + a) & 8191], mxu = mnu, miu = a, mau = a, mnd = S.总下行图[(st + a) & 8191], mxd = mnd, mid = a, mad = a;
+            let mnu = AU[(st + a) & 8191], mxu = mnu, miu = a, mau = a, mnd = AD[(st + a) & 8191], mxd = mnd, mid = a, mad = a;
             su += mnu; sd += mnd;
             for (let k = a + 1; k < z; k++) {
-              const u = S.总上行图[(st + k) & 8191], d = S.总下行图[(st + k) & 8191];
+              const u = AU[(st + k) & 8191], d = AD[(st + k) & 8191];
               su += u; sd += d;
               if (u < mnu) { mnu = u; miu = k; } else if (u > mxu) { mxu = u; mau = k; }
               if (d < mnd) { mnd = d; mid = k; } else if (d > mxd) { mxd = d; mad = k; }
             }
             if (mxu > ym) ym = mxu; if (mxd > ym) ym = mxd;
-            _gcVal[q << 2] = mnu; _gcVal[(q << 2) + 1] = mxu; _gcVal[(q << 2) + 2] = mnd; _gcVal[(q << 2) + 3] = mxd;
-            _gcIdx[q << 2] = miu; _gcIdx[(q << 2) + 1] = mau; _gcIdx[(q << 2) + 2] = mid; _gcIdx[(q << 2) + 3] = mad;
+            const o = q << 2;
+            _gcVal[o] = mnu; _gcVal[o + 1] = mxu; _gcVal[o + 2] = mnd; _gcVal[o + 3] = mxd;
+            _gcIdx[o] = miu; _gcIdx[o + 1] = mau; _gcIdx[o + 2] = mid; _gcIdx[o + 3] = mad;
             a = z;
           }
         } else {
-          for (let k = 0; k < n; k++) { const u = S.总上行图[(st + k) & 8191], d = S.总下行图[(st + k) & 8191]; if (u > ym) ym = u; if (d > ym) ym = d; su += u; sd += d; }
+          for (let k = 0; k < n; k++) { const u = AU[(st + k) & 8191], d = AD[(st + k) & 8191]; if (u > ym) ym = u; if (d > ym) ym = d; su += u; sd += d; }
         }
         x.fillStyle = 'rgba(255,255,255,.58)'; x.strokeStyle = 'rgba(0,89,250,.88)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect ? x.roundRect(.5,.5,W-1,H-1,8) : x.rect(.5,.5,W-1,H-1); x.fill(); x.stroke();
         x.setLineDash([4,4]); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
@@ -527,8 +534,9 @@ function 记总速率图(u, d) {
           }
         } else {
           for (let line = 0; line < 2; line++) {
+            const arr = line ? AD : AU;
             x.strokeStyle = line ? '#006400' : '#ff1b00'; x.beginPath();
-            for (let k = 0; k < n; k++) k ? x.lineTo(x0 + sx * k, yb - (line ? S.总下行图 : S.总上行图)[(st + k) & 8191] * ky) : x.moveTo(x0 + sx * k, yb - (line ? S.总下行图 : S.总上行图)[(st + k) & 8191] * ky);
+            for (let k = 0; k < n; k++) k ? x.lineTo(x0 + sx * k, yb - arr[(st + k) & 8191] * ky) : x.moveTo(x0 + sx * k, yb - arr[(st + k) & 8191] * ky);
             x.stroke();
           }
         }
@@ -828,7 +836,7 @@ function 记总速率图(u, d) {
           const p = hqU * inv_tot_cU;
           (cache.upVol ??= bx.querySelector('.v-vol')).textContent = fVD(cS.intUp, cC.offUp);
           const kU = (p * 10 + .5) | 0;
-          if (cache.kU !== kU) { cache.kU = kU; (cache.upPct ??= bx.querySelector('.v-pct')).textContent = p.toFixed(1) + '%'; (cache.upBar ??= bx.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${p > 100 ? 1 : p * 0.01})`; }
+          if (cache.kU !== kU) { cache.kU = kU; (cache.upPct ??= bx.querySelector('.v-pct')).textContent = `${(kU / 10) | 0}.${kU % 10}%`; (cache.upBar ??= bx.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${p > 100 ? 1 : p * 0.01})`; }
         }
         
         const inf = cache.info ??= it.querySelector('.info');
@@ -888,7 +896,7 @@ function 记总速率图(u, d) {
           const dp = (cC.offDn || 0) * inv_tOD;
           (cache.dBoxVol ??= dBx.querySelector('.v-vol')).textContent = fVD(cS.intDn, cC.offDn);
           const kD = (dp * 10 + .5) | 0;
-          if (cache.kD !== kD) { cache.kD = kD; (cache.dBoxPct ??= dBx.querySelector('.v-pct')).textContent = dp.toFixed(1) + '%'; (cache.dBoxBar ??= dBx.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${dp > 100 ? 1 : dp * 0.01})`; }
+          if (cache.kD !== kD) { cache.kD = kD; (cache.dBoxPct ??= dBx.querySelector('.v-pct')).textContent = `${(kD / 10) | 0}.${kD % 10}%`; (cache.dBoxBar ??= dBx.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${dp > 100 ? 1 : dp * 0.01})`; }
         }
         
         const sp = cache.speed ??= it.querySelector('.speed');
@@ -907,9 +915,9 @@ function 记总速率图(u, d) {
               bD = cache.bD ??= enh.querySelector('.zte-bar-down');
           
           const kPU = (pu * 10 + .5) | 0, kPD = (pd * 10 + .5) | 0;
-          if (cache.kPU !== kPU) { cache.kPU = kPU; bU.style.setProperty('--p-up', pu > 100 ? 1 : pu * 0.01); (cache.bUPct ??= bU.querySelector('.v-pct')).textContent = pu.toFixed(1) + '%'; }
+          if (cache.kPU !== kPU) { cache.kPU = kPU; bU.style.setProperty('--p-up', pu > 100 ? 1 : pu * 0.01); (cache.bUPct ??= bU.querySelector('.v-pct')).textContent = `${(kPU / 10) | 0}.${kPU % 10}%`; }
           if (cache.rU !== cC.upRate) { cache.rU = cC.upRate; (cache.bUVal ??= bU.querySelector('.v-val')).textContent = `🔼 ${fBy(cC.upRate)}`; }
-          if (cache.kPD !== kPD) { cache.kPD = kPD; bD.style.setProperty('--p-down', pd > 100 ? 1 : pd * 0.01); (cache.bDPct ??= bD.querySelector('.v-pct')).textContent = pd.toFixed(1) + '%'; }
+          if (cache.kPD !== kPD) { cache.kPD = kPD; bD.style.setProperty('--p-down', pd > 100 ? 1 : pd * 0.01); (cache.bDPct ??= bD.querySelector('.v-pct')).textContent = `${(kPD / 10) | 0}.${kPD % 10}%`; }
           if (cache.rD !== cC.dnRate) { cache.rD = cC.dnRate; (cache.bDVal ??= bD.querySelector('.v-val')).textContent = `🔽 ${fBy(cC.dnRate)}`; }
           let clU = (S.aWu * 0.1) || 0; if (clU < 512000) clU = 512000;
           let clD = (S.aWd * 0.125) || 0;
