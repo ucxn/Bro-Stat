@@ -3,7 +3,9 @@
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
-    "perf": "warn"
+    "perf": "warn",
+    "pedantic": "warn",
+    "nursery": "warn"
   },
   "env": {
     "browser": true,
@@ -16,18 +18,45 @@
     "GM_xmlhttpRequest": "readonly",
     "GM_addStyle": "readonly",
     "GM_registerMenuCommand": "readonly",
+    "GM_info": "readonly",
     "unsafeWindow": "readonly",
     "CAT_userConfig": "readonly"
   },
   "rules": {
     "eslint/no-unused-expressions": ["error", { "allowShortCircuit": true, "allowTernary": true }],
-    "eslint/no-underscore-dangle": "off",
-    "eslint/no-shadow-restricted-names": "off",
+    "typescript/no-dynamic-delete": "warn",
+    "eslint/eqeqeq": "off",
+    "eslint/max-classes-per-file": "off",
+    "eslint/max-depth": "off",
+    "eslint/max-lines": "off",
+    "eslint/max-lines-per-function": "off",
+    "eslint/no-else-return": "off",
+    "eslint/no-inline-comments": "off",
+    "eslint/no-lonely-if": "off",
+    "eslint/no-negated-condition": "off",
+    "eslint/no-redeclare": "off",
     "eslint/no-shadow": "off",
+    "eslint/no-shadow-restricted-names": "off",
+    "eslint/no-underscore-dangle": "off",
     "eslint/prefer-const": "off",
-    "unicorn/prefer-add-event-listener": "off",
+    "eslint/require-unicode-regexp": "off",
+    "eslint/sort-vars": "off",
     "unicorn/consistent-function-scoping": "off",
+    "unicorn/explicit-length-check": "off",
+    "unicorn/no-array-callback-reference": "off",
+    "unicorn/no-array-for-each": "off",
+    "unicorn/no-array-reduce": "off",
     "unicorn/no-array-reverse": "off",
-    "unicorn/no-array-sort": "off"
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-lonely-if": "off",
+    "unicorn/no-negated-condition": "off",
+    "unicorn/prefer-add-event-listener": "off",
+    "unicorn/prefer-code-point": "off",
+    "unicorn/prefer-dom-node-append": "off",
+    "unicorn/prefer-dom-node-dataset": "off",
+    "unicorn/prefer-math-trunc": "off",
+    "unicorn/prefer-query-selector": "off",
+    "unicorn/prefer-string-replace-all": "off",
+    "unicorn/prefer-string-slice": "off"
   }
 }
