@@ -218,8 +218,8 @@ the project’s primary license are fully and continuously complied with.
       };
     }
   }
-const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
-  function escapeHTML(str) {return str ? String(str).replace(/[&<>'"]/g, m => ESC_MAP[m]) : '';}
+const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }, ESC_RX = /[&<>'"]/g, escFn = m => ESC_MAP[m];
+  function escapeHTML(str) { return str ? String(str).replace(ESC_RX, escFn) : ''; }
 
   const S = {
     lt: 0,
@@ -363,21 +363,26 @@ async function rSD() {
       S.hasW2 = !1; // 多拨
       let cSU = 0, cSD = 0, cI = Object.create(null);
       if (wanRateValid) 记总速率图(cWU, cWD);
-      let sL = sD?.dev || [], sDByMac = Object.create(null), 有累计MAC = new Set();
-      if (Array.isArray(sL)) for (const d of sL) { let mac = nM(d.mac || ''); if (mac) sDByMac[mac] = d; }
-      let oL = !(dD.list || []).some(i => i.type === 0 || i.isap === 8) && (dD.list || []).some(i => i.type === 3);
+      const sL = sD?.dev || [], sDByMac = Object.create(null), 有累计MAC = new Set();
+      if (Array.isArray(sL)) for (let idx = 0; idx < sL.length; idx++) { const mac = nM(sL[idx].mac || ''); if (mac) sDByMac[mac] = sL[idx]; }
+      const dList = dD.list;
+      let has0or8 = !1, has3 = !1;
+      for (let idx = 0; idx < dList.length; idx++) {
+        const it = dList[idx];
+        if (it.type === 0 || it.isap === 8) { has0or8 = !0; break; }
+        if (it.type === 3) has3 = !0;
+      }
+      const oL = !has0or8 && has3;
       // 清洗局域网 JSON
-      (dD.list || []).forEach(i => {
-        let m = nM(i.mac || "");
+      for (let idx = 0; idx < dList.length; idx++) {
+        const i = dList[idx], m = nM(i.mac || "");
         if (m) {
-          let x = sDByMac[m] || null, 有累计 = !!x && ('upload' in x) && ('download' in x);
+          const x = sDByMac[m] || null, 有累计 = !!x && ('upload' in x) && ('download' in x);
           if (有累计) 有累计MAC.add(m);
-          
-          let u = (+i.statistics?.upspeed || +x?.upspeed || 0) * 8, 
-              dn = (+i.statistics?.downspeed || +x?.downspeed || 0) * 8;
-              
+          const u = (+i.statistics?.upspeed || +x?.upspeed || 0) * 8,
+            dn = (+i.statistics?.downspeed || +x?.downspeed || 0) * 8;
           cI[m] = {
-            upRate: u, dnRate: dn, 
+            upRate: u, dnRate: dn,
             iface: i.isap === 8 ? 'Mesh' : (oL ? (i.type === 1 ? '有线' : (i.type === 2 ? '2.4G' : (i.type === 3 ? '5.2G' : '5.8G'))) : (i.type === 0 ? '有线' : (i.type === 1 ? '2.4G' : (i.type === 2 ? '5.2G' : '5.8G')))),
             offUp: 有累计 ? (+x.upload || 0) * 8 : (S.cls[m]?.lU ?? 0),
             offDn: 有累计 ? (+x.download || 0) * 8 : (S.cls[m]?.lD ?? 0),
@@ -387,7 +392,7 @@ async function rSD() {
           };
           cSU += u; cSD += dn;
         }
-      });
+      }
       
       /* @BroTech-Reserved rsd-redraw-gate.part.js */
       }
@@ -490,13 +495,13 @@ function doSettle(nowMs) {
     /* @BroTech-Reserved settle-export.part.js */
     GM_setValue('ha_snapshot', { timestamp: nowMs, global: {}, devices: {} }); S.snap = {}; S.cSnap = null;
     S.wTotUp = S.wTotDn = S.w2TotUp = S.w2TotDn = S.lTotUp = S.lTotDn  = S.wZEU = S.wZED = S.wZEUC = S.wZEDC = S.lwTU = S.lwTD = 0; S.lLT = performance.now(); // 内存原地清零
-    for (let k in S.cls) { let s = S.cls[k]; s.intUp = s.intDn = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
+    for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
   }
 
   /* @BroTech-Reserved stage-ratio.part.js */
   // 设备卡片缓存（it._gege）的模板：每张卡片从它复制，所有卡片共用一个隐藏类；数值键给 -1、字符串键给 undefined，保证第一帧的比较一定成立
   const GC = { bD: undefined, bDPct: undefined, bDSpk: undefined, bDVal: undefined, bU: undefined, bUPct: undefined, bUSpk: undefined, bUVal: undefined, dBox: undefined, dBoxBar: undefined, dBoxPct: undefined, dBoxVol: undefined, devIntro: undefined, enh: undefined, info: undefined, ipNode: undefined, rBox: undefined, rBoxBar: undefined, rBoxDn: undefined, rBoxPort: undefined, rBoxUp: undefined, rtPct: undefined, speed: undefined, timeNode: undefined, upBar: undefined, upBox: undefined, upPct: undefined, upVol: undefined, zBadge: undefined,
-    kU: -1, kB: -1, kD: -1, kPU: -1, kPD: -1, rU: -1, rD: -1, kC: undefined, kCol: undefined, pt: undefined };
+    kU: -1, kB: -1, kD: -1, kPU: -1, kPD: -1, rU: -1, rD: -1, vIU: -1, vOU: -1, vID: -1, vOD: -1, qU: -1, qD: -1, kOn: -1, kC: undefined, kCol: undefined, pt: undefined, zK: undefined, spU: undefined, spD: undefined };
   const _spB = Array.from({ length: 27 }, () => 0);
   function getSpark(ringArr, headIdx, maxVal, minVal = 0) {
     const k = 7 / maxVal, b = headIdx - 26;
@@ -518,12 +523,11 @@ function doSettle(nowMs) {
       tot_cU = 0;
 
 S.rTick = (S.rTick + 1) & 7;  //内外网比消除抖动
-for (let k in S.cls) {
-      let s = S.cls[k], cC = cI[k];
-            let cU = Math.max(0, (s.lU || 0) - (s.uB || 0));
-      let cD = Math.max(0, (s.lD || 0) - (s.dB || 0));
-      let sessU = Math.max(0, (s.lU || 0) - (s.oU || 0));
-      let sessD = Math.max(0, (s.lD || 0) - (s.oD || 0));
+const dv = S.rTick === 1 || !S.cSnap ? {} : null;
+for (const k in S.cls) {
+      const s = S.cls[k], cC = cI[k];
+      const cU = Math.max(0, (s.lU || 0) - (s.uB || 0)), cD = Math.max(0, (s.lD || 0) - (s.dB || 0)),
+        sessU = Math.max(0, (s.lU || 0) - (s.oU || 0)), sessD = Math.max(0, (s.lD || 0) - (s.oD || 0));
       tot_cU += cU;
       hpU += (CONFIG.readSaveData === 2 ? cU : sessU); 
       hpD += (CONFIG.readSaveData === 2 ? cD : sessD);
@@ -533,21 +537,18 @@ for (let k in S.cls) {
       s.hIdx = (s.hIdx + 1) & 63;
       s.hU[s.hIdx] = cC ? cC.upRate : 0;
       s.hD[s.hIdx] = cC ? cC.dnRate : 0;
+      if (dv) dv[k] = {
+        up: cU, down: cD,
+        integral_up: s.intUp || 0, integral_down: s.intDn || 0,
+        status: cC ? (CONFIG.portMap[cC.iface] || cC.iface || "未知接口") : "off",
+        name: cC?.name || s.name || k, ip: s.ip, raw_up: cC?.offUp || 0, raw_down: cC?.offDn || 0
+      };
 /* @BroTech-Reserved ha-quick-report.part.js */
     }
-    S.cSnap = {
+    if (dv) S.cSnap = {
       timestamp: Date.now(),
       global: { wan_up: S.wTotUp, wan_down: S.wTotDn, lan_integral_up: LUp, lan_integral_down: LDn, lan_high_up: hpU, lan_high_down: hpD, lan_off_up: abU, lan_off_down: abD },
-      devices: Object.keys(S.cls).reduce((acc, k) => {
-        let s = S.cls[k], cC = cI[k];
-        acc[k] = {
-          up: Math.max(0, (s.lU || 0) - (s.uB || 0)), down: Math.max(0, (s.lD || 0) - (s.dB || 0)),
-          integral_up: s.intUp || 0, integral_down: s.intDn || 0,
-          status: cC ? (CONFIG.portMap[cC.iface] || cC.iface || "未知接口") : "off",
-          name: cC?.name || s.name || k, ip: s.ip, raw_up: cC?.offUp || 0, raw_down: cC?.offDn || 0
-        };
-        return acc;
-      }, {})
+      devices: dv
     };
 if (typeof GM_setValue !== 'undefined' && S.rTick === 1) {
   S.haTick = (S.haTick + 1) & 31;
@@ -625,7 +626,8 @@ if (typeof GM_setValue !== 'undefined' && S.rTick === 1) {
                 <div class="geek-row"><span class="geek-label">高精流量统计 -></span><div class="geek-val-box"><span class="c-up geek-fixed-width" id="gb-int-up-vol"></span><span class="c-down geek-fixed-width" id="gb-int-down-vol"></span></div><div class="geek-right-box" style="color: #666;">当前总计：<span style="color:#FF6700;" id="gb-abs-up-vol"></span> | <span style="color:#18A058;" id="gb-abs-down-vol"></span></div></div>`;
         }
                 bd.innerHTML = layoutHtml;
-        let pinBtn = bd.querySelector('#gege-pin-btn');
+        bd._g = Object.create(null); for (const e of bd.querySelectorAll('[id]')) bd._g['#' + e.id] = e;
+        const pinBtn = bd._g['#gege-pin-btn'];
         if (pinBtn) {
             if (S.isPinned) {
                 bd.classList.add('geek-frozen-pane');
@@ -669,85 +671,83 @@ if (typeof GM_setValue !== 'undefined' && S.rTick === 1) {
     }
     let oDC = S.oDC;
       if (bd.parentNode) {
-        let aW2U = S.hasW2 ? S.w2U : undefined, aW2D = S.hasW2 ? S.w2D : undefined, aW2TU = S.hasW2 ? S.w2TotUp : undefined, aW2TD = S.hasW2 ? S.w2TotDn : undefined;
-                bd.querySelector('#gb-wan-up-bytes').textContent = `🔼 ${fBy(wU + (aW2U||0))}`;
-        bd.querySelector('#gb-wan-down-bytes').textContent = `🔽 ${fBy(wD + (aW2D||0))}`;
-        bd.querySelector('#gb-wan-up-bps').textContent = `🔼 ${fB(wU)}`;
-        bd.querySelector('#gb-wan-down-bps').textContent = `🔽 ${fB(wD)}`;
-        bd.querySelector('#gb-lan-up-bytes').textContent = `🔼 ${fBy(sU)}`;
-        bd.querySelector('#gb-lan-down-bytes').textContent = `🔽 ${fBy(sD)}`;
-        bd.querySelector('#gb-perc-up').textContent = `🔼 ${wU>0?(sU*100/wU).toFixed(1):0.0}%`;
-        bd.querySelector('#gb-perc-down').textContent = `🔽 ${wD>0?(sD*100/wD).toFixed(1):0.0}%`;
-                bd.querySelector('#gb-lan-up-vol').textContent = `🔼 ${fV(LUp)}`;
-        bd.querySelector('#gb-lan-down-vol').textContent = `🔽 ${fV(LDn)}`;
-        bd.querySelector('#gb-wan-up-vol').textContent = `🔼 ${fV(S.wTotUp)}`;
-        bd.querySelector('#gb-wan-down-vol').textContent = `🔽 ${fV(S.wTotDn)}`;
-        画总速率图(bd);
-        let owU = bd.querySelector('#gb-owan-up-vol'), owD = bd.querySelector('#gb-owan-down-vol');
-        if (owU) owU.textContent = `🔼 ${fV(S.oWU)}`;
-        if (owD) owD.textContent = `🔽 ${fV(S.oWD)}`;
-                bd.querySelector('#gb-int-up-vol').textContent = `🔼 ${fV(hpU)}`;
-        bd.querySelector('#gb-int-down-vol').textContent = `🔽 ${fV(hpD)}`;
-        bd.querySelector('#gb-abs-up-vol').textContent = `🔼 ${fV(abU)}`;
-        bd.querySelector('#gb-abs-down-vol').textContent = `🔽 ${fV(abD)}`;
-
-                let pb = bd.querySelector('#gb-pwan-bps-container'), pv = bd.querySelector('#gb-pwan-vol-container');
+        const g = bd._g ??= Object.create(null), setText = (id, text) => { const el = g[id]; if (el && el._t !== text) { el._t = text; _tN(el).nodeValue = text; } };
+        const aW2U = S.hasW2 ? S.w2U : undefined, aW2D = S.hasW2 ? S.w2D : undefined, aW2TU = S.hasW2 ? S.w2TotUp : undefined, aW2TD = S.hasW2 ? S.w2TotDn : undefined;
+        setText('#gb-wan-up-bytes', `🔼 ${fBy(wU + (aW2U || 0))}`);
+        setText('#gb-wan-down-bytes', `🔽 ${fBy(wD + (aW2D || 0))}`);
+        setText('#gb-wan-up-bps', `🔼 ${fB(wU)}`);
+        setText('#gb-wan-down-bps', `🔽 ${fB(wD)}`);
+        setText('#gb-lan-up-bytes', `🔼 ${fBy(sU)}`);
+        setText('#gb-lan-down-bytes', `🔽 ${fBy(sD)}`);
+        setText('#gb-perc-up', `🔼 ${wU > 0 ? (sU * 100 / wU).toFixed(1) : 0.0}%`);
+        setText('#gb-perc-down', `🔽 ${wD > 0 ? (sD * 100 / wD).toFixed(1) : 0.0}%`);
+        setText('#gb-lan-up-vol', `🔼 ${fV(LUp)}`);
+        setText('#gb-lan-down-vol', `🔽 ${fV(LDn)}`);
+        setText('#gb-wan-up-vol', `🔼 ${fV(S.wTotUp)}`);
+        setText('#gb-wan-down-vol', `🔽 ${fV(S.wTotDn)}`);
+        setText('#gb-owan-up-vol', `🔼 ${fV(S.oWU)}`);
+        setText('#gb-owan-down-vol', `🔽 ${fV(S.oWD)}`);
+        setText('#gb-int-up-vol', `🔼 ${fV(hpU)}`);
+        setText('#gb-int-down-vol', `🔽 ${fV(hpD)}`);
+        setText('#gb-abs-up-vol', `🔼 ${fV(abU)}`);
+        setText('#gb-abs-down-vol', `🔽 ${fV(abD)}`);
+        const pb = g['#gb-pwan-bps-container'], pv = g['#gb-pwan-vol-container'];
         if (aW2U !== undefined) {
-            if (pb) { pb.style.display = 'inline'; bd.querySelector('#gb-pwan-bps-up').textContent = '🔼 ' + fB(aW2U); bd.querySelector('#gb-pwan-bps-down').textContent = '🔽 ' + fB(aW2D); }
-            if (pv) { pv.style.display = 'inline'; bd.querySelector('#gb-pwan-tot-up').textContent = '🔼 ' + fV(aW2TU); bd.querySelector('#gb-pwan-tot-down').textContent = '🔽 ' + fV(aW2TD); }
+            if (pb) { pb.style.display = 'inline'; setText('#gb-pwan-bps-up', '🔼 ' + fB(aW2U)); setText('#gb-pwan-bps-down', '🔽 ' + fB(aW2D)); }
+            if (pv) { pv.style.display = 'inline'; setText('#gb-pwan-tot-up', '🔼 ' + fV(aW2TU)); setText('#gb-pwan-tot-down', '🔽 ' + fV(aW2TD)); }
         } else {
             if (pb) pb.style.display = 'none'; if (pv) pv.style.display = 'none';
         }
-                if (bd.querySelector('#gb-ratio-display')) {
-          bd.querySelector('#gb-cur-up-vol').textContent = `🔼 ${fV(curHpU)}`;
-          bd.querySelector('#gb-cur-down-vol').textContent = `🔽 ${fV(curHpD)}`;
-          if (bd.querySelector('#gb-wan-zero-up')) {
-              bd.querySelector('#gb-wan-zero-up').textContent = !S.wZEU ? '' : fSV(S.wZEU);
-              bd.querySelector('#gb-wan-zero-down').textContent = !S.wZED ? '' : fSV(S.wZED);
-              bd.querySelector('#gb-wan-zero-up-cnt').textContent = S.wZEUC || 0;
-              bd.querySelector('#gb-wan-zero-down-cnt').textContent = S.wZEDC || 0;
+        if (g['#gb-ratio-display']) {
+          setText('#gb-cur-up-vol', `🔼 ${fV(curHpU)}`);
+          setText('#gb-cur-down-vol', `🔽 ${fV(curHpD)}`);
+          if (g['#gb-wan-zero-up']) {
+              setText('#gb-wan-zero-up', !S.wZEU ? '' : fSV(S.wZEU));
+              setText('#gb-wan-zero-down', !S.wZED ? '' : fSV(S.wZED));
+              setText('#gb-wan-zero-up-cnt', S.wZEUC || 0);
+              setText('#gb-wan-zero-down-cnt', S.wZEDC || 0);
           }
         }
+        画总速率图(bd);
       }
       const inv_tot_cU = tot_cU > 0 ? 100 / tot_cU : 0;
       const inv_tOD = tOD > 0 ? 100 / tOD : 0;
       const inv_sU = sU > 0 ? 100 / sU : 0;
       const inv_sD = sD > 0 ? 100 / sD : 0;
-      for (let m in cI) {
-        let it = oDC[m];
+      for (const m in cI) {
+        const it = oDC[m];
         if (!it) continue;
         const cC = cI[m] || { upRate: 0, dnRate: 0, iface: "", offUp: 0, offDn: 0 },
               cS = S.cls[m] || { intUp: 0, intDn: 0, onS: 0 };
         
-        let cache = it._gege || (it._gege = { ...GC });
-        let hqU = Math.max(0, (cS.lU || 0) - (cS.uB || 0)),
-        hqD = Math.max(0, (cS.lD || 0) - (cS.dB || 0));
-                        let tN = cache.timeNode ??= it.querySelector('.gege-online-time');
-        if (tN && cS.onS > 0) tN.textContent = `在线：${fOT(cS.onS)}`;
+        const cache = it._gege ??= { ...GC };
+        const hqU = Math.max(0, (cS.lU || 0) - (cS.uB || 0)),
+              hqD = Math.max(0, (cS.lD || 0) - (cS.dB || 0));
+        if (cS.onS > 0 && cache.kOn !== cS.onS && (cache.timeNode ??= it.querySelector('.gege-online-time'))) { cache.kOn = cS.onS; _tN(cache.timeNode).nodeValue = `在线：${fOT(cS.onS)}`; }
         
         const dI = cache.devIntro ??= it.querySelector('.dev-intro');
         /* @BroTech-Reserved device-card-official.part.js */
           let clU = (S.aWu * 0.1) || 0; if (clU < 512000) clU = 512000;
           let clD = (S.aWd * 0.125) || 0;
           for (let i = 0; i < 64; i++) { if (cS.hU[i] > clU) clU = cS.hU[i]; if (cS.hD[i] > clD) clD = cS.hD[i]; }
-          (cache.bUSpk ??= bU.querySelector('.v-spark')).textContent = getSpark(cS.hU, cS.hIdx, clU, 73000);
-          (cache.bDSpk ??= bD.querySelector('.v-spark')).textContent = getSpark(cS.hD, cS.hIdx, clD, 1000000);
+          const spU = getSpark(cS.hU, cS.hIdx, clU, 73000), spD = getSpark(cS.hD, cS.hIdx, clD, 1000000);
+          if (cache.spU !== spU) { cache.spU = spU; (cache.bUSpk ??= _tN(bU.querySelector('.v-spark'))).nodeValue = spU; }
+          if (cache.spD !== spD) { cache.spD = spD; (cache.bDSpk ??= _tN(bD.querySelector('.v-spark'))).nodeValue = spD; }
         }
       }
     });
   }
   async function bVD(ol, cI) {
     try {
-      let h2 = [], h52 = [], h58 = [], hW = [], hMesh = [];
-      for (let m in cI) {
-        let d = cI[m], tS = fOT(d.onSec), ifc = d.iface;
-        let htm = `<div class="col-md-12 col-xs-12 config-item gege-list-item" data-gege-mac="${m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; height: 50px; min-width: 50px; margin-right: 15px; background: url('/jquery/static/img/home/unknown_computer.png') 0% 0% / 50px no-repeat; display: inline-block;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;">
-<div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px;">${escapeHTML(d.name)}</div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${tS?'在线：'+tS:''}</div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(d.ip)}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`;
-        if (ifc === 'Mesh') hMesh.push(htm);
-        else if (['wl0', '2.4G'].includes(ifc)) h2.push(htm);
-        else if (['wlan5', 'wl1', 'wlan4', '5.2', '5.2G'].includes(ifc)) h52.push(htm);
-        else if (ifc === 'wl2' || ifc === 'wlan2' || ifc === '5.8G' || (/w/i.test(ifc) && !/wan/i.test(ifc))) h58.push(htm);
-        else hW.push(htm);
+      const h2 = [], h52 = [], h58 = [], hW = [], hMesh = [];
+      for (const m in cI) {
+        const d = cI[m], tS = fOT(d.onSec), ifc = d.iface;
+        (ifc === 'Mesh' ? hMesh
+          : ['wl0', '2.4G'].includes(ifc) ? h2
+          : ['wlan5', 'wl1', 'wlan4', '5.2', '5.2G'].includes(ifc) ? h52
+          : (ifc === 'wl2' || ifc === 'wlan2' || ifc === '5.8G' || (/w/i.test(ifc) && !/wan/i.test(ifc))) ? h58
+          : hW).push(`<div class="col-md-12 col-xs-12 config-item gege-list-item" data-gege-mac="${m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; height: 50px; min-width: 50px; margin-right: 15px; background: url('/jquery/static/img/home/unknown_computer.png') 0% 0% / 50px no-repeat; display: inline-block;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;">
+<div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px;">${escapeHTML(d.name)}</div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${tS?'在线：'+tS:''}</div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(d.ip)}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`);
       }
       requestAnimationFrame(() => {
         ol.innerHTML = `<div style="padding: 20px; width: 96%; max-width: 1600px; margin: 0 auto; min-height: 100%;"><div id="gege-board-anchor"></div><div id="config-list" class="config-list gege-list-container">${hMesh.length ? `<div class="gege-section"><div class="config-title">Mesh 组网设备</div>${hMesh.join('')}</div>` : ''}<div class="gege-section"><div class="config-title">有线设备${(window.gegeHiddenDevices && Object.keys(window.gegeHiddenDevices).length > 0) ? '<span style="color: #ff4c00; font-size: 13px; font-weight: normal; margin-left: 10px; font-family: Consolas;">(哥哥科技：智能Mesh适配)</span>' : ''}</div>${hW.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（${S.is5G_149?'5.8GHz':'5.2GHz'}）</div>${h52.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（${S.is5G_149?'5.2GHz':'5.8GHz'}）</div>${h58.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（2.4GHz）</div>${h2.join('')||'<div class="gege-empty-state">没有连接设备</div>'}

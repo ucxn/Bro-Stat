@@ -8,8 +8,8 @@
         }
       }
       if (iD) {
-        for (let m in S.cls) if (!cI[m]) {
-          let cS = S.cls[m], dt = n - cS.lUT;
+        for (const m in S.cls) if (!cI[m]) {
+          const cS = S.cls[m]; let dt = n - cS.lUT;
           if (dt > CONFIG.lanRefreshInterval * 1000) dt = CONFIG.lanRefreshInterval * 1000;
           cS.intUp += cS.upR * dt * 0.0005; cS.intDn += cS.dnR * dt * 0.0005;
           cS.upR = cS.dnR = 0; cS.lUT = n;

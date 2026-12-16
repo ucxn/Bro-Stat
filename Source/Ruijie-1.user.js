@@ -319,16 +319,16 @@ the project’s primary license are fully and continuously complied with.
   }
   // 锐捷设备计数器（字节，字符串）：绝对值偶发整 ±2^32 跳变（低 32 位被当作有符号数扩展），只信相邻差值。
   // 差值先模 2^32 再折算到 ±2^31；负值或超出物理上限视为掉线重连/归零，交给计数回退逻辑处理。
+  function _rjAbs(v) { let x = v >= 9223372036854775808n ? v - 18446744073709551616n : v; if (x < 0n) x += 4294967296n; return Number(x) * 8; }
   function 锐计数(key, s, now) {
     let v;
     try { v = BigInt(s || 0); } catch { return 锐.计数[key]?.acc ?? 0; }
-    const 绝对 = () => { let x = v >= 9223372036854775808n ? v - 18446744073709551616n : v; if (x < 0n) x += 4294967296n; return Number(x) * 8; };
     const c = 锐.计数[key];
-    if (!c) return (锐.计数[key] = { v, acc: 绝对(), t: now }).acc;
+    if (!c) return (锐.计数[key] = { v, acc: _rjAbs(v), t: now }).acc;
     if (v === c.v) return c.acc;
     let d = Number((v - c.v) & 0xFFFFFFFFn);
     if (d >= 2147483648) d -= 4294967296;
-    if (d < 0 || d > 3.125e8 * Math.max(1, (now - c.t) * 0.001) + 67108864) c.acc = 绝对(); // 上限：2.5Gbps × 间隔 + 64MiB
+    if (d < 0 || d > 3.125e8 * Math.max(1, (now - c.t) * 0.001) + 67108864) c.acc = _rjAbs(v); // 上限：2.5Gbps × 间隔 + 64MiB
     else c.acc += d * 8;
     c.v = v; c.t = now;
     return c.acc;
@@ -340,9 +340,9 @@ the project’s primary license are fully and continuously complied with.
   }
 
   /* @BroTech-Reserved cycle-time.part.js */
-  const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
+  const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }, ESC_RX = /[&<>'"]/g, escFn = m => ESC_MAP[m];
   function escapeHTML(str) {
-    return str ? String(str).replace(/[&<>'"]/g, m => ESC_MAP[m]) : '';
+    return str ? String(str).replace(ESC_RX, escFn) : '';
   }
   let isF = !1;
   const 版本号 = (typeof GM_info !== 'undefined' && GM_info.script?.version) || '环境不支持获取版本号';
@@ -415,22 +415,22 @@ the project’s primary license are fully and continuously complied with.
           for (const d of hostList) if (+d.channel) { if (d.band === '5G') c5 = +d.channel; else if (d.band === '2.4G') c24 = +d.channel; }
           锐应用信道(c24, c5);
         }
-        hostList.forEach(d => {
-          let m = nM(d.mac);
-          if (!m) return;
+        for (let idx = 0; idx < hostList.length; idx++) {
+          const d = hostList[idx], m = nM(d.mac);
+          if (!m) continue;
           const 有线 = d.connectType !== 'wireless',
             u = +d.flowUp || 0, // flowUp/flowDown 单位 bit/s，逐秒等于计数器增量 ×8
             dn = +d.flowDown || 0;
-          let hn = d.hostName && d.hostName !== '*' ? d.hostName : '';
+          const hn = d.hostName && d.hostName !== '*' ? d.hostName : '', conn = +d.flow_cnt || 0;
           cI[m] = {
             upRate: u, dnRate: dn, iface: 有线 ? '有线' : (d.mlo ? 'MLO' : (d.band || '无线')),
             offUp: 锐计数(m + 'u', d.up, lanNow), offDn: 锐计数(m + 'd', d.down, lanNow),
             onT: d.onlinetime, name: d.name || hn || ("未知设备·" + m.slice(-5)), ip: d.userIp || "",
             rssi: 有线 ? 0 : (+d.rssi || 0), rate: parseInt(d.rxrate) || 0,
-            conn: +d.flow_cnt || 0, ssid: d.ssid || ""
+            conn, ssid: d.ssid || ""
           };
-          cSU += u; cSD += dn; cTot += cI[m].conn;
-        });
+          cSU += u; cSD += dn; cTot += conn;
+        }
         锐.连接比 = cTot > 0 ? 100 / cTot : 0; // 每台设备连接数占全部设备连接数之和的百分比系数
       }
       /* @BroTech-Reserved lan-state-head.part.js */
@@ -456,7 +456,7 @@ function doSettle(nowMs) {
     /* @BroTech-Reserved settle-export.part.js */
     GM_setValue('ha_snapshot', { timestamp: nowMs, global: {}, devices: {} }); S.snap = {}; S.cSnap = null;
         S.wTotUp = S.wTotDn = S.w2TotUp = S.w2TotDn = S.lTotUp = S.lTotDn = 0; S.lLT = performance.now(); // 内存原地清零
-    for (let k in S.cls) { let s = S.cls[k]; s.intUp = s.intDn = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
+    for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
   }
 
   /* @BroTech-Reserved stage-ratio.part.js */
@@ -482,6 +482,7 @@ function doSettle(nowMs) {
         );
       }
       /* @BroTech-Reserved speed-chart.part.js */
+      const DASH_3 = [3, 3];
       function 画延迟图(cv) {
         const n = Math.min(锐.延迟点数, 1024);
         if (!cv) return;
@@ -490,40 +491,38 @@ function doSettle(nowMs) {
         const W = cv.clientWidth | 0, H = cv.clientHeight | 0, R = window.devicePixelRatio || 1;
         if (W < 20 || H < 10) return;
         if (cv.width !== (W * R | 0) || cv.height !== (H * R | 0)) { cv.width = W * R | 0; cv.height = H * R | 0; }
-        const x = cv.getContext('2d'), k = Math.min(n, W), st = 锐.延迟点数 - k;
+        const x = cv.getContext('2d'), k = Math.min(n, W), st = 锐.延迟点数 - k, x0 = W - k;
         let ym = 10, sum = 0;
         for (let i = 0; i < k; i++) { const v = 锐.延迟图[(st + i) & 1023]; if (v > ym) ym = v; sum += v; }
-        ym *= 1.15;
+        const invYm = (H - 2) / (ym * 1.15);
         x.setTransform(R, 0, 0, R, 0, 0); x.clearRect(0, 0, W, H);
-        const px = i => W - k + i, py = v => H - 1 - (v / ym) * (H - 2);
-        x.beginPath(); x.moveTo(px(0), H);
-        for (let i = 0; i < k; i++) x.lineTo(px(i), py(锐.延迟图[(st + i) & 1023]));
-        x.lineTo(px(k - 1), H); x.closePath(); x.fillStyle = 'rgba(43,179,138,.18)'; x.fill();
+        x.beginPath(); x.moveTo(x0, H);
+        for (let i = 0; i < k; i++) x.lineTo(x0 + i, H - 1 - 锐.延迟图[(st + i) & 1023] * invYm);
+        x.lineTo(W - 1, H); x.closePath(); x.fillStyle = 'rgba(43,179,138,.18)'; x.fill();
         x.beginPath();
-        for (let i = 0; i < k; i++) { const yy = py(锐.延迟图[(st + i) & 1023]); i ? x.lineTo(px(i), yy) : x.moveTo(px(i), yy); }
+        for (let i = 0; i < k; i++) { const yy = H - 1 - 锐.延迟图[(st + i) & 1023] * invYm; i ? x.lineTo(x0 + i, yy) : x.moveTo(x0 + i, yy); }
         x.strokeStyle = '#2bb38a'; x.lineWidth = 1.5; x.stroke();
-        x.setLineDash([3, 3]); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 1;
-        const ay = py(sum / k); x.beginPath(); x.moveTo(px(0), ay); x.lineTo(W, ay); x.stroke(); x.setLineDash([]);
+        x.setLineDash(DASH_3); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 1;
+        const ay = H - 1 - (sum / k) * invYm; x.beginPath(); x.moveTo(x0, ay); x.lineTo(W, ay); x.stroke(); x.setLineDash(DASH_0);
       }
       function 画锐行(bd = document.getElementById('zte-geek-board')) {
-        const row = bd && bd.querySelector('#gb-rj-row');
-        if (!row) return;
-        const ov = 锐.ov, q = s => row.querySelector(s);
-        const stE = q('#gb-rj-st');
+        const g = bd?._g;
+        if (!g || !g['#gb-rj-row']) return;
+        const ov = 锐.ov, stE = g['#gb-rj-st'];
         stE.textContent = 锐.错误 || (ov ? (ov.status === 'connected' ? '正常上网' : '外网未连接') : '等待数据…');
         stE.style.color = 锐.错误 || (ov && ov.status !== 'connected') ? '#ff4c00' : '#18A058';
-        q('#gb-rj-ping').textContent = 锐.延迟 === null ? '--（停留在官方概览页时自动获取）' : `${锐.延迟.toFixed(1)} ms`;
-        q('#gb-rj-loss').textContent = 锐.延迟 === null ? '' : `丢包 ${锐.丢包}%`;
-        q('#gb-rj-conn').textContent = ov ? `${ov.conntrack_count} / ${ov.conntrack_max}` : '--';
-        q('#gb-rj-on').textContent = ov ? ov.online_users : '--';
-        q('#gb-rj-ch').textContent = 锐.信道文 || '--';
-        q('#gb-rj-cpu').textContent = ov ? ov.cpuutil : '--';
-        q('#gb-rj-run').textContent = ov ? fOT(+ov.runtime || 0) : '--';
-        画延迟图(q('#gb-rj-pcv'));
+        _tN(g['#gb-rj-ping']).nodeValue = 锐.延迟 === null ? '--（停留在官方概览页时自动获取）' : `${锐.延迟.toFixed(1)} ms`;
+        _tN(g['#gb-rj-loss']).nodeValue = 锐.延迟 === null ? '' : `丢包 ${锐.丢包}%`;
+        _tN(g['#gb-rj-conn']).nodeValue = ov ? `${ov.conntrack_count} / ${ov.conntrack_max}` : '--';
+        _tN(g['#gb-rj-on']).nodeValue = ov ? ov.online_users : '--';
+        _tN(g['#gb-rj-ch']).nodeValue = 锐.信道文 || '--';
+        _tN(g['#gb-rj-cpu']).nodeValue = ov ? ov.cpuutil : '--';
+        _tN(g['#gb-rj-run']).nodeValue = ov ? fOT(+ov.runtime || 0) : '--';
+        画延迟图(g['#gb-rj-pcv']);
       }
-      const getPortSvg = () => `<svg viewBox="0 0 100 100" width="45" height="45"><rect x="15" y="15" width="70" height="65" rx="5" fill="#cfd8dc" stroke="#90a4ae" stroke-width="4"/><path d="M 25,25 L 75,25 L 75,60 L 60,60 L 60,75 L 40,75 L 40,60 L 25,60 Z" fill="#263238"/><g fill="#ffca28"><rect x="30" y="25" width="2.5" height="18"/><rect x="35" y="25" width="2.5" height="18"/><rect x="40" y="25" width="2.5" height="18"/><rect x="45" y="25" width="2.5" height="18"/><rect x="52.5" y="25" width="2.5" height="18"/><rect x="57.5" y="25" width="2.5" height="18"/><rect x="62.5" y="25" width="2.5" height="18"/><rect x="67.5" y="25" width="2.5" height="18"/></g><circle cx="21" cy="73" r="3.5" fill="#4caf50"/><circle cx="79" cy="73" r="3.5" fill="#ffb300"/></svg>`;
+      const _RJ_PORT_SVG = `<svg viewBox="0 0 100 100" width="45" height="45"><rect x="15" y="15" width="70" height="65" rx="5" fill="#cfd8dc" stroke="#90a4ae" stroke-width="4"/><path d="M 25,25 L 75,25 L 75,60 L 60,60 L 60,75 L 40,75 L 40,60 L 25,60 Z" fill="#263238"/><g fill="#ffca28"><rect x="30" y="25" width="2.5" height="18"/><rect x="35" y="25" width="2.5" height="18"/><rect x="40" y="25" width="2.5" height="18"/><rect x="45" y="25" width="2.5" height="18"/><rect x="52.5" y="25" width="2.5" height="18"/><rect x="57.5" y="25" width="2.5" height="18"/><rect x="62.5" y="25" width="2.5" height="18"/><rect x="67.5" y="25" width="2.5" height="18"/></g><circle cx="21" cy="73" r="3.5" fill="#4caf50"/><circle cx="79" cy="73" r="3.5" fill="#ffb300"/></svg>`;
       const getIconSvg = (r, isW) => {
-        if (isW) return getPortSvg();
+        if (isW) return _RJ_PORT_SVG;
         let c = r > -24 ? '#4caf50' : r > -35 ? '#9c27b0' : '#0059fa';
     /* @BroTech-Reserved wifi-signal-icons.part.js */
       };
@@ -550,22 +549,23 @@ function doSettle(nowMs) {
       }
       let oDC = S.oDC;
       if (bd.parentNode) {
-                bd.querySelector('#gb-wan-up-bytes').textContent = `🔼 ${fBy(wU)}`;
-        bd.querySelector('#gb-wan-down-bytes').textContent = `🔽 ${fBy(wD)}`;
-        bd.querySelector('#gb-wan-up-bps').textContent = `🔼 ${fB(wU)}`;
-        bd.querySelector('#gb-wan-down-bps').textContent = `🔽 ${fB(wD)}`;
-        bd.querySelector('#gb-lan-up-bytes').textContent = `🔼 ${fB(sU)}`;
-        bd.querySelector('#gb-lan-down-bytes').textContent = `🔽 ${fB(sD)}`;
-                bd.querySelector('#gb-lan-up-vol').textContent = `🔼 ${fV(LUp)}`;
-        bd.querySelector('#gb-lan-down-vol').textContent = `🔽 ${fV(LDn)}`;
-        bd.querySelector('#gb-wan-up-vol').textContent = `🔼 ${fV(S.wTotUp)}`;
-        bd.querySelector('#gb-wan-down-vol').textContent = `🔽 ${fV(S.wTotDn)}`;
-                bd.querySelector('#gb-int-up-vol').textContent = `🔼 ${fV(hpU)}`;
-        bd.querySelector('#gb-int-down-vol').textContent = `🔽 ${fV(hpD)}`;
-        bd.querySelector('#gb-abs-up-vol').textContent = `🔼 ${fV(abU)}`;
-        bd.querySelector('#gb-abs-down-vol').textContent = `🔽 ${fV(abD)}`;
-		bd.querySelector('#gb-perc-up').textContent = `🔼 ${((sU * 100) / (wU || Infinity) || 0).toFixed(1)}%`;
-        bd.querySelector('#gb-perc-down').textContent = `🔽 ${((sD * 100) / (wD || Infinity) || 0).toFixed(1)}%`;
+        const g = bd._g ??= Object.create(null), setText = (id, text) => { const el = g[id]; if (el && el._t !== text) { el._t = text; _tN(el).nodeValue = text; } };
+        setText('#gb-wan-up-bytes', `🔼 ${fBy(wU)}`);
+        setText('#gb-wan-down-bytes', `🔽 ${fBy(wD)}`);
+        setText('#gb-wan-up-bps', `🔼 ${fB(wU)}`);
+        setText('#gb-wan-down-bps', `🔽 ${fB(wD)}`);
+        setText('#gb-lan-up-bytes', `🔼 ${fB(sU)}`);
+        setText('#gb-lan-down-bytes', `🔽 ${fB(sD)}`);
+        setText('#gb-lan-up-vol', `🔼 ${fV(LUp)}`);
+        setText('#gb-lan-down-vol', `🔽 ${fV(LDn)}`);
+        setText('#gb-wan-up-vol', `🔼 ${fV(S.wTotUp)}`);
+        setText('#gb-wan-down-vol', `🔽 ${fV(S.wTotDn)}`);
+        setText('#gb-int-up-vol', `🔼 ${fV(hpU)}`);
+        setText('#gb-int-down-vol', `🔽 ${fV(hpD)}`);
+        setText('#gb-abs-up-vol', `🔼 ${fV(abU)}`);
+        setText('#gb-abs-down-vol', `🔽 ${fV(abD)}`);
+        setText('#gb-perc-up', `🔼 ${((sU * 100) / (wU || Infinity) || 0).toFixed(1)}%`);
+        setText('#gb-perc-down', `🔽 ${((sD * 100) / (wD || Infinity) || 0).toFixed(1)}%`);
         画总速率图(bd);
         画锐行(bd);
                 /* @BroTech-Reserved device-loop-official.part.js */
@@ -580,8 +580,7 @@ function doSettle(nowMs) {
 
         let hqU = Math.max(0, (cS.lU || 0) - (cS.uB || 0));
         let hqD = Math.max(0, (cS.lD || 0) - (cS.dB || 0));
-                let tN = cache.timeNode ??= it.querySelector('.gege-online-time');
-        if (tN) tN.textContent = cS.onS > 0 ? '在线：' + fOT(cS.onS) : '';
+        if ((cache.timeNode ??= it.querySelector('.gege-online-time'))) _tN(cache.timeNode).nodeValue = cS.onS > 0 ? '在线：' + fOT(cS.onS) : '';
         const cB = cache.connBox ??= it.querySelector('.gege-conn-box'), cp = cC.conn * 锐.连接比;
         if (cB) {
           (cache.cnV ??= cB.querySelector('.v-cn')).textContent = `连接 ${cC.conn}`;
@@ -606,8 +605,8 @@ function doSettle(nowMs) {
   async function bVD(ol, cI = {}) {
     try {
       let h2 = [], h5 = [], hX = [], hW = [];
-      for (let m in cI) {
-        let d = cI[m], oS = S.cls[m]?.onS || 0, tS = fOT(oS), ifc = d.iface;
+      for (const m in cI) {
+        const d = cI[m], oS = S.cls[m]?.onS || 0, tS = fOT(oS), ifc = d.iface;
         let htm = `<div class="col-md-12 col-xs-12 config-item gege-list-item" data-gege-mac="${m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; min-width: 50px; margin-right: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;"><div style="display: flex; justify-content: space-between; align-items: baseline; width: 95%;"><div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; margin-right: 8px;">${escapeHTML(d.name)}</div><div class="gege-rssi" style="font-size: 12px; font-weight: bold; color: #666; font-family: Consolas; white-space: nowrap; flex-shrink: 0;"></div></div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${oS > 0 ? '在线：' + tS : ''}</div><div class="gege-conn-box"><div class="gege-ratio-top"><span class="v-cn"></span><span class="v-cp"></span></div><div class="gege-conn-bar"><div class="gege-conn-bar-inner"></div></div></div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(d.ip)}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`;
         if (ifc === '有线') hW.push(htm);
         else if (ifc === '5G') h5.push(htm);

@@ -194,9 +194,9 @@ the project’s primary license are fully and continuously complied with.
   };
   if (typeof GM_getValue === 'function') for (const g of ['模式', '阈值', '节奏', '周期', '算法']) for (const k in CONFIG) { let v = GM_getValue(g + '.' + k); if (v == null || v === '') continue; if (typeof v === 'string') v = v.split('：')[0].trim(); if (v === 'auto') continue; const d = CONFIG[k], n = typeof v === 'boolean' ? +v : parseFloat(v); CONFIG[k] = (k === '宽带最大外网下行速率' || k === '宽带最大外网上行速率') ? (Number.isNaN(n) ? d : n * 1e6) : typeof d === 'number' ? (Number.isNaN(n) ? d : n) : k === '盲漫游' ? (Number.isNaN(n) ? undefined : n) : v; }
 
-const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
+const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }, ESC_RX = /[&<>'"]/g, escFn = m => ESC_MAP[m];
   function escapeHTML(str) {
-    return str ? String(str).replace(/[&<>'"]/g, m => ESC_MAP[m]) : '';
+    return str ? String(str).replace(ESC_RX, escFn) : '';
   }
 
 const __origOpen = XMLHttpRequest.prototype.open;
@@ -364,7 +364,7 @@ async function rSD() {
             if (lanValid) S.lastCI = cI;
       else {
         cI = S.lastCI || Object.create(null);
-        for (const d of Object.values(cI)) { cSU += d.upRate || 0; cSD += d.dnRate || 0; }
+        for (const k in cI) { cSU += cI[k].upRate || 0; cSD += cI[k].dnRate || 0; }
       }
       let ol = document.getElementById('gege-global-overlay'), cM = Object.keys(cI), iD = lanValid && (window.gegeForceUIRedraw || (cM.length !== window.gegeRenderedMacs.size));
       if (!iD && cM.length > 0) { for (let i = 0; i < cM.length; i++) { if (!window.gegeRenderedMacs.has(cM[i])) { iD = !0; break; } } }
@@ -455,29 +455,21 @@ async function rSD() {
 
       /* @BroTech-Reserved speed-chart.part.js */
   function rUI(wU, wD, sU, sD, cI) {
-    let LUp = 0, LDn = 0, hpU = 0, hpD = 0;
-    for (let k in S.cls) {
-      let s = S.cls[k];
-      let cU = s.intUp || 0;
-      let cD = s.intDn || 0;
-      let sessU = cU;
-      let sessD = cD;
-      LUp += s.intUp || 0;
-      LDn += s.intDn || 0;
-      hpU += sessU; 
-      hpD += sessD;
+    let LUp = 0, LDn = 0;
+    for (const k in S.cls) {
+      LUp += S.cls[k].intUp || 0;
+      LDn += S.cls[k].intDn || 0;
     }
     /* @BroTech-Reserved snapshot-integral.part.js */
           raw_up: cC?.offUp || 0,
           raw_down: cC?.offDn || 0
         };
-        return acc;
-      }, {})
-    };
+      }
+    }
     S.rTick = (S.rTick + 1) & 3;
     if (S.rTick === 1 || !S.cRT) {
-      for (let k in S.cls) {
-        let s = S.cls[k], cC = cI[k];
+      for (const k in S.cls) {
+        const s = S.cls[k], cC = cI[k];
         s.hIdx = (s.hIdx + 1) & 127;
         s.hU[s.hIdx] = cC ? cC.upRate : 0;
         s.hD[s.hIdx] = cC ? cC.dnRate : 0;
@@ -509,7 +501,7 @@ async function rSD() {
           let fR = (r) => r === Infinity ? '∞' : (r > 1 ? r.toFixed(2) + 'x' : (r * 100).toPrecision(3) + '%');
           S.cRT = `<span style="font-weight: bold;"><span class="c-up">${fR(rU)}</span>，<span class="c-down">${fR(rD)}</span></span>`;
       } else {
-          let rUp = calcStageRatio(S.wTotUp, LUp, hpU), rDn = calcStageRatio(S.wTotDn, LDn, hpD);
+          const rUp = calcStageRatio(S.wTotUp, LUp, LUp), rDn = calcStageRatio(S.wTotDn, LDn, LDn);
           S.cRT = `<span style="font-weight: bold;"><span style="color: ${rUp > 1.5 ? '#ff4c00' : (rUp > 1.15 ? '#FF9800' : '#4CAF50')};">${(rUp * 100).toFixed(2)}%</span>，<span style="color: ${rDn > 1.5 ? '#ff4c00' : (rDn > 1.15 ? '#FF9800' : '#4CAF50')};">${(rDn * 100).toFixed(2)}%</span></span>`;
       }
       if (document.getElementById('gb-ratio-display')) document.getElementById('gb-ratio-display').innerHTML = S.cRT;
@@ -532,14 +524,14 @@ async function rSD() {
         setText('#gb-lan-down-vol', `🔽 ${fV(LDn)}`);
         setText('#gb-wan-up-vol', `🔼 ${fV(S.wTotUp)}`);
         setText('#gb-wan-down-vol', `🔽 ${fV(S.wTotDn)}`);
-                画总速率图(bd);
-        let pb = bd.querySelector('#gb-pwan-bps-container'), pv = bd.querySelector('#gb-pwan-vol-container');
+        const pb = bd._g['#gb-pwan-bps-container'], pv = bd._g['#gb-pwan-vol-container'];
         if (aW2U !== undefined) {
             if (pb) { pb.style.display = 'inline'; setText('#gb-pwan-bps-up', '🔼 ' + fB(aW2U)); setText('#gb-pwan-bps-down', '🔽 ' + fB(aW2D)); }
             if (pv) { pv.style.display = 'inline'; setText('#gb-pwan-tot-up', '🔼 ' + fV(aW2TU)); setText('#gb-pwan-tot-down', '🔽 ' + fV(aW2TD)); }
         } else {
             if (pb) pb.style.display = 'none'; if (pv) pv.style.display = 'none';
         }
+        画总速率图(bd);
                 /* @BroTech-Reserved device-loop-integral.part.js */
       }
     });
@@ -547,8 +539,8 @@ async function rSD() {
   async function bVD(ol, cI) {
     try {
       let h2 = [], h52 = [], h58 = [], hW = [];
-      for (let m in cI) {
-        let d = cI[m], tS = fOT(d.onSec), ifc = d.iface;
+      for (const m in cI) {
+        const d = cI[m], tS = fOT(d.onSec), ifc = d.iface;
         let htm = `<div class="col-md-12 col-xs-12 config-item gege-list-item" data-gege-mac="${m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; height: 50px; min-width: 50px; margin-right: 15px; background: url('/jquery/static/img/home/unknown_computer.png') 0% 0% / 50px no-repeat; display: inline-block;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 50px;">
 <div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px;">${escapeHTML(d.name)}</div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: system-ui, sans-serif; margin-top: 4px;">${tS?'在线：'+tS:''}</div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: system-ui, sans-serif;">${escapeHTML(d.ip)}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: system-ui, sans-serif;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`;
                 if (['wl0', '2.4G'].includes(ifc)) h2.push(htm);

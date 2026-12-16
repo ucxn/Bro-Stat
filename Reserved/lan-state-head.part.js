@@ -1,7 +1,7 @@
 if (lanValid) S.lastCI = cI;
       else {
         cI = S.lastCI || Object.create(null);
-        for (const d of Object.values(cI)) { cSU += d.upRate || 0; cSD += d.dnRate || 0; }
+        for (const k in cI) { cSU += cI[k].upRate || 0; cSD += cI[k].dnRate || 0; }
       }
       let ol = document.getElementById('gege-global-overlay'),
         cM = Object.keys(
@@ -17,7 +17,7 @@ if (lanValid) S.lastCI = cI;
         }
       }
       if (iD) {
-        for (let m in S.cls) if (!cI[m]) {
+        for (const m in S.cls) if (!cI[m]) {
           let ms = lanNow - S.cls[m].lUT;
           if (ms > CONFIG.lanRefreshInterval * 1000) ms = CONFIG.lanRefreshInterval * 1000;
           S.cls[m].intUp += S.cls[m].upR * ms * 0.0005;

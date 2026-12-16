@@ -1,23 +1,16 @@
 function fOT(totalSec) {
-		totalSec = totalSec | 0;
-        if (totalSec < 0) return "";
-		const d = (totalSec / 86400) | 0;
-		let r = totalSec - d * 86400;
-		const h = (r / 3600) | 0;
-		r = r - h * 3600;
-		const m = (r / 60) | 0;
-		const s = r - m * 60;
+		if ((totalSec |= 0) < 0) return "";
+		const d = (totalSec / 86400) | 0, h = ((totalSec -= d * 86400) / 3600) | 0, m = ((totalSec -= h * 3600) / 60) | 0;
         return d > 0
-        ? `${d}天${h}时${m}分${s}秒`
-        : `${h}小时${m}分${s}秒`;}
+        ? `${d}天${h}时${m}分${totalSec - m * 60}秒`
+        : `${h}小时${m}分${totalSec - m * 60}秒`;}
 
-  const _macC = new Map();
+  const _macC = Object.create(null); let _macN = 0;
   function nM(m) {
     if (!m) return '';
-    let r = _macC.get(m);
-    if (r !== void 0) return r;
-    if (_macC.size > 256) _macC.clear();
-    _macC.set(m, r = m.toLowerCase().replace(/-/g, ':').replace(/\s/g, ''));
-    return r;
+    const r = _macC[m];
+    if (r !== undefined) return r;
+    if (!(++_macN & 255)) for (const k in _macC) delete _macC[k];
+    return _macC[m] = m.toLowerCase().replaceAll('-', ':').replace(/\s/g, '');
   }
   const _tN = e => e.firstChild || e.appendChild(document.createTextNode(''));

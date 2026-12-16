@@ -6,13 +6,11 @@
   window.gegeHiddenDevices = {};
   window.gegeMasterTimer = null;
   const tKA = () => {
-    let i = document.createElement('iframe');
+    const i = document.createElement('iframe');
     i.id = 'gege-keepalive-iframe';
     i.style.display = 'none';
-    const p = ["/#/sys", "/#/app", "/#/wlan/"];
-    i.src = `${window.location.origin}${p[Math.floor(Math.random()*p.length)]}`;
-        let z = document.getElementById('gege-keepalive-iframe');
-    if (z) z.remove();
+    i.src = `${window.location.origin}${["/#/sys", "/#/app", "/#/wlan/"][Math.random() * 3 | 0]}`;
+    document.getElementById('gege-keepalive-iframe')?.remove();
     document.body.appendChild(i);
     setTimeout(() => {
       if (i.parentNode) {

@@ -13,9 +13,9 @@ if (bd.querySelector('#gb-ratio-display')) {
       const inv_tOD = tOD > 0 ? 100 / tOD : 0;
       const inv_sU = sU > 0 ? 100 / sU : 0;
       const inv_sD = sD > 0 ? 100 / sD : 0;
-      for (let m in cI) {
-        let it = oDC[m];
+      for (const m in cI) {
+        const it = oDC[m];
         if (!it) continue;
         const cC = cI[m] || { upRate: 0, dnRate: 0, iface: "", offUp: 0, offDn: 0 },
-              cS = S.cls[m] || { intUp: 0, intDn: 0, onS: 0 };
-        let cache = it._gege || (it._gege = {});
+              cS = S.cls[m] || { intUp: 0, intDn: 0, onS: 0 },
+              cache = it._gege ??= {};

@@ -35,7 +35,7 @@
 
 (function () {
   'use strict';
-  const { Math, Date, Number, String, Array, Object, Set, Map, Error, Promise, Blob, URL, Float64Array, Int32Array, parseFloat, Infinity, console, performance, document, location } = globalThis, undefined = void 0;
+  const { Math, Date, Number, String, Array, Object, Set, Error, Promise, Blob, URL, Float64Array, Int32Array, parseFloat, Infinity, console, performance, document, location } = globalThis, undefined = void 0;
   console.log("🚀 哥哥科技 V5.9.9 引擎已装载...");
 
   // ======== [0] 用户极客环境变量配置区 ========
@@ -69,9 +69,9 @@
   
   if (typeof GM_getValue === 'function') for (const g of ['模式', '阈值', '节奏', '周期', '算法']) for (const k in CONFIG) { let v = GM_getValue(g + '.' + k); if (v == null || v === '') continue; if (typeof v === 'string') v = v.split('：')[0].trim(); if (v === 'auto') continue; const d = CONFIG[k], n = typeof v === 'boolean' ? +v : parseFloat(v); CONFIG[k] = (k === '宽带最大外网下行速率' || k === '宽带最大外网上行速率') ? (Number.isNaN(n) ? d : n * 1e6) : typeof d === 'number' ? (Number.isNaN(n) ? d : n) : k === '盲漫游' ? (Number.isNaN(n) ? undefined : n) : v; }
 
-const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
+const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }, ESC_RX = /[&<>'"]/g, escFn = m => ESC_MAP[m];
   function escapeHTML(str) {
-    return str ? String(str).replace(/[&<>'"]/g, m => ESC_MAP[m]) : '';
+    return str ? String(str).replace(ESC_RX, escFn) : '';
   }
 
 let _saved = null;
@@ -83,7 +83,7 @@ let _saved = null;
     lt: 0, wInstUp: 0, wInstDn: 0, wLT: 0,
     wTotUp: _saved?.global?.wan_up || 0,
     wTotDn: _saved?.global?.wan_down || 0,
-    cls: {}, isPinned: !0, pI: null,
+    cls: {}, isPinned: !0, pI: null, _lastPI: null,
     is5G_149: !1, RSSI频率修正: undefined,
     Warn_MS: 0, Force_MS: 0, _RST: !1,
     aWu: 0, aWd: 0, lwTU: 0, lwTD: 0, cSnap: null,
@@ -132,26 +132,19 @@ let _saved = null;
     return `${Math.round(bits / 8)}B`;}
 
   function fOT(totalSec) {
-		totalSec = totalSec | 0;
-        if (totalSec < 0) return "";
-		const d = (totalSec / 86400) | 0;
-		let r = totalSec - d * 86400;
-		const h = (r / 3600) | 0;
-		r = r - h * 3600;
-		const m = (r / 60) | 0;
-		const s = r - m * 60;
+		if ((totalSec |= 0) < 0) return "";
+		const d = (totalSec / 86400) | 0, h = ((totalSec -= d * 86400) / 3600) | 0, m = ((totalSec -= h * 3600) / 60) | 0;
         return d > 0
-        ? `${d}天${h}时${m}分${s}秒`
-        : `${h}小时${m}分${s}秒`;}
+        ? `${d}天${h}时${m}分${totalSec - m * 60}秒`
+        : `${h}小时${m}分${totalSec - m * 60}秒`;}
 
-  const _macC = new Map();
+  const _macC = Object.create(null); let _macN = 0;
   function nM(m) {
     if (!m) return '';
-    let r = _macC.get(m);
-    if (r !== void 0) return r;
-    if (_macC.size > 256) _macC.clear();
-    _macC.set(m, r = m.toLowerCase().replace(/-/g, ':').replace(/\s/g, ''));
-    return r;
+    const r = _macC[m];
+    if (r !== undefined) return r;
+    if (!(++_macN & 255)) for (const k in _macC) delete _macC[k];
+    return _macC[m] = m.toLowerCase().replaceAll('-', ':').replace(/\s/g, '');
   }
   const _tN = e => e.firstChild || e.appendChild(document.createTextNode(''));
 
@@ -206,7 +199,7 @@ async function rSD(wantWan = !0, wantLan = !0) {
             if (lanValid) S.lastCI = cI;
       else {
         cI = S.lastCI || Object.create(null);
-        for (const d of Object.values(cI)) { cSU += d.upRate || 0; cSD += d.dnRate || 0; }
+        for (const k in cI) { cSU += cI[k].upRate || 0; cSD += cI[k].dnRate || 0; }
       }
       let ol = document.getElementById('gege-global-overlay'), cM = Object.keys(cI), iD = lanValid && (window.gegeForceUIRedraw || cM.length !== window.gegeRenderedMacs.size);
       if (!iD && cM.length) for (let i = 0; i < cM.length; i++) if (!window.gegeRenderedMacs.has(cM[i])) { iD = !0; break; }
@@ -225,9 +218,9 @@ async function rSD(wantWan = !0, wantLan = !0) {
       else if (wanValid && (cWU !== S.wInstUp || cWD !== S.wInstDn)) {
         const wDt = now - S.wLT;
         if (S.wInstUp > 0) { S.wTotUp += (S.wInstUp + cWU) * wDt * 0.0005; }
-        else if (cWU > 0) { const wEU = cWU * 0.5 * CONFIG.wanRefreshInterval; S.wTotUp += wEU; S.wZEU += wEU; S.wZEUC++; }
+        else if (cWU > 0) { S.wTotUp += cWU * 0.5 * CONFIG.wanRefreshInterval; S.wZEU += cWU * 0.5 * CONFIG.wanRefreshInterval; S.wZEUC++; }
         if (S.wInstDn > 0) { S.wTotDn += (S.wInstDn + cWD) * wDt * 0.0005; }
-        else if (cWD > 0) { const wED = cWD * 0.5 * CONFIG.wanRefreshInterval; S.wTotDn += wED; S.wZED += wED; S.wZEDC++; }
+        else if (cWD > 0) { S.wTotDn += cWD * 0.5 * CONFIG.wanRefreshInterval; S.wZED += cWD * 0.5 * CONFIG.wanRefreshInterval; S.wZEDC++; }
         S.wLT = now;
       }
       const 本轮刷新接口 = new Set();
@@ -261,9 +254,9 @@ async function rSD(wantWan = !0, wantLan = !0) {
           if (cS.upR > 0) {
           cS.intUp += (cS.upR + cC.upRate) * ms * 0.0005; }
           else if (cC.upRate > 0) {
-            const eU = cC.upRate * CONFIG.lanRefreshInterval * 0.5; cS.intUp += eU; cS.zEU = (cS.zEU || 0) + eU; cS.zUC = (cS.zUC || 0) + 1; }
+            cS.intUp += cC.upRate * CONFIG.lanRefreshInterval * 0.5; cS.zEU = (cS.zEU || 0) + cC.upRate * CONFIG.lanRefreshInterval * 0.5; cS.zUC = (cS.zUC || 0) + 1; }
           if (cS.dnR > 0) { cS.intDn += (cS.dnR + cC.dnRate) * ms * 0.0005; }
-          else if (cC.dnRate > 0) { const eD = cC.dnRate * CONFIG.lanRefreshInterval * 0.5; cS.intDn += eD; cS.zED = (cS.zED || 0) + eD; cS.zDC = (cS.zDC || 0) + 1; }
+          else if (cC.dnRate > 0) { cS.intDn += cC.dnRate * CONFIG.lanRefreshInterval * 0.5; cS.zED = (cS.zED || 0) + cC.dnRate * CONFIG.lanRefreshInterval * 0.5; cS.zDC = (cS.zDC || 0) + 1; }
           cS.upR = cC.upRate; cS.dnR = cC.dnRate; cS.lUT = now;
         }
       }
@@ -295,14 +288,8 @@ async function rSD(wantWan = !0, wantLan = !0) {
     }
 
   function buildCSV() {
-    const csvQ = s => `"${s.replaceAll('"', '""')}"`; // RFC 4180：字段整体加引号，内部双引号翻倍
-    const csvE = v => {
-      let s = String(v ?? '');
-      if (typeof v === 'string' && /^(?:\s*[=+\-@＝＋－＠]|[\t\r\n])/.test(s)) s = "'" + s; // 防表格公式注入
-      return csvQ(s);
-    };
-    const csvRow = a => a.map(csvE).join(',');
-    const csvRowT = a => a.map(v => csvQ(String(v ?? ''))).join(','); // 仅限脚本自带可信常量
+    const csvRow = a => a.map(v => `"${(typeof v === 'string' && /^(?:\s*[=+\-@＝＋－＠]|[\t\r\n])/.test(v) ? "'" + v : String(v ?? '')).replaceAll('"', '""')}"`).join(','); // RFC 4180 加引号 + 防公式注入
+    const csvRowT = a => a.map(v => `"${String(v ?? '').replaceAll('"', '""')}"`).join(','); // 仅限脚本自带可信常量
     return ((sp, now, start) => '\uFEFF' + [
       csvRow([`哥哥科技 硬路由 NPU 增强系列：专用组件 ${版本号} 生成`]),
       csvRow([`统计周期：${new Date(start + CONFIG.时区补偿).toISOString().replace('T', ' ').slice(0, 19)} 至 ${new Date(now + CONFIG.时区补偿).toISOString().replace('T', ' ').slice(0, 19)} (UTC${CONFIG.时区补偿 > 0 ? '+' : ''}${CONFIG.时区补偿 / 3600000})${CONFIG.readSaveData === 1 ? ' （含本地历史读档）' : ''}`]),
@@ -313,7 +300,7 @@ async function rSD(wantWan = !0, wantLan = !0) {
       csvRowT(['--- [设备明细] ---']),
       csvRow(['设备名称','MAC地址','IP地址','状态/接口','高精上行','高精下行','积分上行','积分下行','官方上行','官方下行']),
       ...Object.entries(sp.devices || {}).map(d => csvRow([d[1].name,d[0],d[1].ip,d[1].status,Math.round(d[1].up||0),Math.round(d[1].down||0),Math.round(d[1].integral_up||0),Math.round(d[1].integral_down||0),Math.round(d[1].raw_up||0),Math.round(d[1].raw_down||0)])),
-            '',
+        '',
       csvRow(['Bro-Stat@哥哥科技 https://space.bilibili.com/501430041']),
       csvRow(['项目主页: https://github.com/ucxn/Bro-Stat']),
       csvRow(['脚本下载: https://scriptcat.org/users/203510'])
@@ -325,8 +312,8 @@ async function rSD(wantWan = !0, wantLan = !0) {
   }
 function doSettle(nowMs) {
     S._RST = !0; // 防重入锁
-    const csv = buildCSV(), a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8;'})); a.download = `哥哥科技_路由器统计数据导出_${new Date(nowMs + CONFIG.时区补偿).toISOString().slice(2, 19).replace(/[-:]/g, '').replace('T', '_')}_${nowMs}.csv`; a.click(); // 文件
+    const csv = buildCSV();
+    Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8;'})), download: `哥哥科技_路由器统计数据导出_${new Date(nowMs + CONFIG.时区补偿).toISOString().slice(2, 19).replace(/[-:]/g, '').replace('T', '_')}_${nowMs}.csv` }).click(); // 文件
     const w = window.open('about:blank', '_blank');
     if (w) { w.document.write(`<!DOCTYPE html><html><head><title>流量结算备份</title></head><body style="background:#f3f4f5;font-family:system-ui,sans-serif;padding:40px 20px;color:#333;"><div style="background:#fff;padding:30px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.05);max-width:850px;margin:0 auto;"><h2 style="color:#0059fa;margin-top:0;border-bottom:2px solid #f0f0f0;padding-bottom:15px;">本次数据结算周期已结束</h2><p style="font-size:14px;line-height:1.7;color:#555;"><b>哥哥科技提示您：</b>请点击下方下载按钮将 CSV 报表保存到本地。<br>若下载失败，请点击复制按钮，新建文本文档粘贴后将拓展名改为 .csv 即可。</p><button id="dl-btn" style="background:#0059fa;color:#fff;border:none;padding:12px 24px;border-radius:6px;font-weight:bold;cursor:pointer;margin-right:10px;">📥 再次下载 CSV</button><button id="cp-btn" style="background:#4caf50;color:#fff;border:none;padding:12px 24px;border-radius:6px;font-weight:bold;cursor:pointer;">📋 一键复制内容</button><div style="background:#282c34;color:#abb2bf;padding:15px;border-radius:8px;overflow-x:auto;margin-top:20px;"><pre id="csv-data" style="margin:0;font-size:13px;line-height:1.5;"></pre></div></div><script>document.getElementById('dl-btn').onclick=function(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([document.getElementById('csv-data').textContent],{type:'text/csv;charset=utf-8;'}));a.download='哥哥科技_路由器统计数据补下_${nowMs}.csv';a.click();};document.getElementById('cp-btn').onclick=function(){let t=document.createElement('textarea');t.value=document.getElementById('csv-data').textContent;document.body.appendChild(t);t.select();try{document.execCommand('copy');alert('复制成功！');}catch(e){alert('复制失败，请手动全选复制');}document.body.removeChild(t);};</script></body></html>`); w.document.getElementById('csv-data').textContent = csv; }
     GM_setValue('gege_reset_ms', nowMs);
@@ -336,7 +323,7 @@ function doSettle(nowMs) {
     setTimeout(() => { S._RST = !1; }, 2000); // 解开安全锁
     GM_setValue('ha_snapshot', { timestamp: nowMs, global: {}, devices: {} }); _saved = null; S.cSnap = null;
     S.wTotUp = S.wTotDn  = S.lwTU = S.lwTD = 0; // 内存原地清零
-    for (let k in S.cls) { let s = S.cls[k]; s.intUp = s.intDn = 0; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
+    for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = 0; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
   }
 
 const _spB = Array.from({ length: 64 }, () => 0);
@@ -349,9 +336,8 @@ const _spB = Array.from({ length: 64 }, () => 0);
       let wu = '', wa;
 function 记总速率图(u, d) {
         u = u || 0; d = d || 0;
-        const c = S.总图点数, i = c & 8191;
-        if (!i && c && CONFIG.WAN速率序列自动导出) { const a = wa ||= document.createElement('a'), t = Date.now(); wu && URL.revokeObjectURL(wu); a.href = wu = URL.createObjectURL(new Blob([`\uFEFF时间戳毫秒,${t}\n采样间隔秒,${window.gegeBActivated ? CONFIG.wanRefreshInterval : 3}\n上行bit/s,${S.总上行图.join()}\n下行bit/s,${S.总下行图.join()}`], {type: 'text/csv;charset=utf-8;'})); a.download = `哥哥科技_WAN速率序列_${t}.csv`; a.click(); }
-        S.总上行图[i] = u; S.总下行图[i] = d; S.总图点数 = c + 1;
+        if (!(S.总图点数 & 8191) && S.总图点数 && CONFIG.WAN速率序列自动导出) { wa ||= document.createElement('a'); const t = Date.now(); wu && URL.revokeObjectURL(wu); wa.href = wu = URL.createObjectURL(new Blob([`\uFEFF时间戳毫秒,${t}\n采样间隔秒,${window.gegeBActivated ? CONFIG.wanRefreshInterval : 3}\n上行bit/s,${S.总上行图.join()}\n下行bit/s,${S.总下行图.join()}`], {type: 'text/csv;charset=utf-8;'})); wa.download = `哥哥科技_WAN速率序列_${t}.csv`; wa.click(); }
+        S.总上行图[S.总图点数 & 8191] = u; S.总下行图[S.总图点数 & 8191] = d; S.总图点数++;
         if (u > S.wMaxU) S.wMaxU = u; if (d > S.wMaxD) S.wMaxD = d;
         if (u > 0 && u < S.wMinU) S.wMinU = u; if (d > 0 && d < S.wMinD) S.wMinD = d;
       }
@@ -376,8 +362,9 @@ function 记总速率图(u, d) {
         return box;
       }
       let _gcVal = new Float64Array(4096), _gcIdx = new Int32Array(4096);
+      const DASH_4 = [4, 4], DASH_0 = [];
       function 画总速率图(bd) {
-        const box = 初始化总速率图(bd), cv = box._cv, W = box.clientWidth | 0, H = box.clientHeight | 0, R = window.devicePixelRatio || 1;
+        const box = 初始化总速率图(bd), W = box.clientWidth | 0, H = box.clientHeight | 0, R = window.devicePixelRatio || 1;
         if (W < 40 || H < 40) return;
         const gw = W - 42, n = Math.min(S.总图点数, 8000), bins = Math.max(1, Math.min(n, gw));
         _tN(box._gcMeta).nodeValue = `采样:${window.gegeBActivated ? CONFIG.wanRefreshInterval : 3}s  点:${S.总图点数}`;
@@ -387,7 +374,7 @@ function 记总速率图(u, d) {
         }
         _tN(box._gcUp).nodeValue = `发 ${n ? fBy(S.总上行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`;
         _tN(box._gcDown).nodeValue = `收 ${n ? fBy(S.总下行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`;
-        if (cv.width !== (W * R | 0) || cv.height !== (H * R | 0)) { cv.width = W * R | 0; cv.height = H * R | 0; cv.style.width = '100%'; cv.style.height = '100%'; }
+        if (box._cv.width !== (W * R | 0) || box._cv.height !== (H * R | 0)) { box._cv.width = W * R | 0; box._cv.height = H * R | 0; box._cv.style.width = '100%'; box._cv.style.height = '100%'; }
         else if (box._lp >= 0 && n > bins && S.总图点数 - box._lp < n / bins) return;
         box._lp = S.总图点数;
         const x = box._cx; x.setTransform(R,0,0,R,0,0); x.clearRect(0,0,W,H);
@@ -416,12 +403,12 @@ function 记总速率图(u, d) {
           for (let k = 0; k < n; k++) { const u = AU[(st + k) & 8191], d = AD[(st + k) & 8191]; if (u > ym) ym = u; if (d > ym) ym = d; su += u; sd += d; }
         }
         x.fillStyle = 'rgba(255,255,255,.58)'; x.strokeStyle = 'rgba(0,89,250,.88)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect ? x.roundRect(.5,.5,W-1,H-1,8) : x.rect(.5,.5,W-1,H-1); x.fill(); x.stroke();
-        x.setLineDash([4,4]); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
+        x.setLineDash(DASH_4); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
         x.beginPath();
-        for (let i = 5; i--; ) { const y = 20 + (H - 45) * i * .25; x.moveTo(34,y); x.lineTo(W-8,y); }
-        for (let i = 7; i--; ) { const xx = 34 + gw * i / 6; x.moveTo(xx,20); x.lineTo(xx,H-25); }
+        for (let i = 5; i--; ) { x.moveTo(34, 20 + (H - 45) * i * .25); x.lineTo(W - 8, 20 + (H - 45) * i * .25); }
+        for (let i = 7; i--; ) { x.moveTo(34 + gw * i / 6, 20); x.lineTo(34 + gw * i / 6, H - 25); }
         x.stroke();
-        x.setLineDash([]);
+        x.setLineDash(DASH_0);
         _tN(box._gcExtra).nodeValue = `均↑${fBy(n ? (n === 8000 ? su * .000125 : su / n) : 0)} ↓${fBy(n ? (n === 8000 ? sd * .000125 : sd / n) : 0)}`;
         if (!n) return;
         const sx = n > 1 ? gw / (n - 1) : 0, x0 = n > 1 ? 34 : 34 + gw, ky = (H - 45) / ym, yb = H - 25;
@@ -430,9 +417,9 @@ function 记总速率图(u, d) {
           for (let line = 0; line < 2; line++) {
             x.strokeStyle = line ? '#006400' : '#ff1b00'; x.beginPath();
             for (let q = 0; q < bins; q++) {
-              const o = (q << 2) + (line << 1), mn = _gcVal[o], mx = _gcVal[o + 1], mi = _gcIdx[o], ma = _gcIdx[o + 1];
-              if (mi <= ma) { q ? x.lineTo(x0 + sx * mi, yb - mn * ky) : x.moveTo(x0 + sx * mi, yb - mn * ky); if (ma !== mi) x.lineTo(x0 + sx * ma, yb - mx * ky); }
-              else { q ? x.lineTo(x0 + sx * ma, yb - mx * ky) : x.moveTo(x0 + sx * ma, yb - mx * ky); x.lineTo(x0 + sx * mi, yb - mn * ky); }
+              const o = (q << 2) + (line << 1), mi = _gcIdx[o], ma = _gcIdx[o + 1];
+              if (mi <= ma) { q ? x.lineTo(x0 + sx * mi, yb - _gcVal[o] * ky) : x.moveTo(x0 + sx * mi, yb - _gcVal[o] * ky); if (ma !== mi) x.lineTo(x0 + sx * ma, yb - _gcVal[o + 1] * ky); }
+              else { q ? x.lineTo(x0 + sx * ma, yb - _gcVal[o + 1] * ky) : x.moveTo(x0 + sx * ma, yb - _gcVal[o + 1] * ky); x.lineTo(x0 + sx * mi, yb - _gcVal[o] * ky); }
             }
             x.stroke();
           }
@@ -445,11 +432,10 @@ function 记总速率图(u, d) {
           }
         }
       }
-      const gPSvg = rate => {
-        const c = rate === 10 ? '#E7B05C' : rate === 100 ? '#5394CC' : rate === 1000 ? '#4CAF50' : '';
-        if (c) return `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(180 50 50)"><path d="M18 82V36Q18 32 22 32H28V24Q28 20 32 20H38V14Q38 10 42 10H58Q62 10 62 14V20H68Q72 20 72 24V32H78Q82 32 82 36V82Q82 86 78 86H22Q18 86 18 82Z" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><g stroke="${c}" stroke-width="3.2" stroke-linecap="round"><path d="M31 54V76"/><path d="M36.5 54V76"/><path d="M42 54V76"/><path d="M47.5 54V76"/><path d="M53 54V76"/><path d="M58.5 54V76"/><path d="M64 54V76"/><path d="M69.5 54V76"/></g></g></svg>`;
-        return `<svg viewBox="0 0 100 100" width="45" height="45"><rect x="15" y="15" width="70" height="65" rx="5" fill="#cfd8dc" stroke="#90a4ae" stroke-width="4"/><path d="M 25,25 L 75,25 L 75,60 L 60,60 L 60,75 L 40,75 L 40,60 L 25,60 Z" fill="#263238"/><g fill="#ffca28"><rect x="30" y="25" width="2.5" height="18"/><rect x="35" y="25" width="2.5" height="18"/><rect x="40" y="25" width="2.5" height="18"/><rect x="45" y="25" width="2.5" height="18"/><rect x="52.5" y="25" width="2.5" height="18"/><rect x="57.5" y="25" width="2.5" height="18"/><rect x="62.5" y="25" width="2.5" height="18"/><rect x="67.5" y="25" width="2.5" height="18"/></g><circle cx="21" cy="73" r="3.5" fill="#4caf50"/><circle cx="79" cy="73" r="3.5" fill="#ffb300"/></svg>`;
-      };
+      const _P_2500 = `<svg viewBox="0 0 100 100" width="45" height="45"><rect x="15" y="15" width="70" height="65" rx="5" fill="#cfd8dc" stroke="#90a4ae" stroke-width="4"/><path d="M 25,25 L 75,25 L 75,60 L 60,60 L 60,75 L 40,75 L 40,60 L 25,60 Z" fill="#263238"/><g fill="#ffca28"><rect x="30" y="25" width="2.5" height="18"/><rect x="35" y="25" width="2.5" height="18"/><rect x="40" y="25" width="2.5" height="18"/><rect x="45" y="25" width="2.5" height="18"/><rect x="52.5" y="25" width="2.5" height="18"/><rect x="57.5" y="25" width="2.5" height="18"/><rect x="62.5" y="25" width="2.5" height="18"/><rect x="67.5" y="25" width="2.5" height="18"/></g><circle cx="21" cy="73" r="3.5" fill="#4caf50"/><circle cx="79" cy="73" r="3.5" fill="#ffb300"/></svg>`,
+        _mkPS = c => `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(180 50 50)"><path d="M18 82V36Q18 32 22 32H28V24Q28 20 32 20H38V14Q38 10 42 10H58Q62 10 62 14V20H68Q72 20 72 24V32H78Q82 32 82 36V82Q82 86 78 86H22Q18 86 18 82Z" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><g stroke="${c}" stroke-width="3.2" stroke-linecap="round"><path d="M31 54V76"/><path d="M36.5 54V76"/><path d="M42 54V76"/><path d="M47.5 54V76"/><path d="M53 54V76"/><path d="M58.5 54V76"/><path d="M64 54V76"/><path d="M69.5 54V76"/></g></g></svg>`,
+        _P_1000 = _mkPS('#4CAF50'), _P_100 = _mkPS('#5394CC'), _P_10 = _mkPS('#E7B05C');
+      const gPSvg = rate => rate === 1000 ? _P_1000 : rate === 100 ? _P_100 : rate === 10 ? _P_10 : _P_2500;
       const gWSvg = r => {
         const c = r > -24 ? '#4caf50' : r > -35 ? '#9c27b0' : '#0059fa';
     if (r > -41) return `<svg viewBox="0 0 100 100" width="45" height="45"><path d="M 50,85 L 10,35 A 65,65 0 0,1 90,35 Z" fill="${c}"/></svg>`;
@@ -467,23 +453,26 @@ function 记总速率图(u, d) {
 
   function rUI(wU, wD, sU, sD, cI, wanTick) {
     let LUp = 0, LDn = 0;
-    for (let k in S.cls) {
+    for (const k in S.cls) {
       LUp += S.cls[k].intUp || 0;
       LDn += S.cls[k].intDn || 0;
     }
-    S.cSnap = {
-            timestamp: Date.now(),
-      global: {
-        wan_up: S.wTotUp,
-        wan_down: S.wTotDn,
-        lan_integral_up: LUp,
-        lan_integral_down: LDn,
-        lan_high_up: LUp,
-        lan_high_down: LDn
-            },
-      devices: Object.keys(S.cls).reduce((acc, k) => {
-        let s = S.cls[k], cC = cI[k];
-        acc[k] = {
+    if (!S.cSnap || S.rTick === 0) {
+      S.cSnap = {
+        timestamp: Date.now(),
+        global: {
+          wan_up: S.wTotUp,
+          wan_down: S.wTotDn,
+          lan_integral_up: LUp,
+          lan_integral_down: LDn,
+          lan_high_up: LUp,
+          lan_high_down: LDn
+        },
+        devices: {}
+      };
+      for (const k in S.cls) {
+        const s = S.cls[k], cC = cI[k];
+        S.cSnap.devices[k] = {
           up: s.intUp || 0,
           down: s.intDn || 0,
           integral_up: s.intUp || 0,
@@ -494,14 +483,13 @@ function 记总速率图(u, d) {
           raw_up: 0,
           raw_down: 0
         };
-        return acc;
-      }, {})
-    };
+      }
+    }
     if (wanTick) {
       S.rTick = (S.rTick + 1) & 3;
       if (S.rTick === 1 || !S.cRT) {
-        for (let k in S.cls) {
-          let s = S.cls[k], cC = cI[k];
+        for (const k in S.cls) {
+          const s = S.cls[k], cC = cI[k];
           s.hIdx = (s.hIdx + 1) & 127;
           s.hU[s.hIdx] = cC ? cC.upRate : 0;
           s.hD[s.hIdx] = cC ? cC.dnRate : 0;
@@ -590,7 +578,8 @@ function 记总速率图(u, d) {
 }
         layoutHtml += `<div class="geek-row" id="gb-phys-row" style="display:none;height:auto!important;flex-wrap:wrap;"><span class="geek-label" style="font-weight:normal;color:#666;">物理网口</span><div class="geek-val-box" id="gb-phys-data" style="flex-wrap:wrap;font-size:13px;font-weight:normal;"></div></div>`;
         bd.innerHTML = layoutHtml;
-        const pinBtn = bd.querySelector('#gege-pin-btn');
+        bd._g = Object.create(null); for (const e of bd.querySelectorAll('[id]')) bd._g['#' + e.id] = e;
+        const pinBtn = bd._g['#gege-pin-btn'];
         if (pinBtn) {
             if (S.isPinned) {
                 bd.classList.add('geek-frozen-pane');
@@ -619,24 +608,21 @@ function 记总速率图(u, d) {
         const oDC = Object.create(null);
         if (!iPO) {
       const M_RX = /([a-fA-F0-9]{2}[:-]){5}[a-fA-F0-9]{2}/;
-      const aI = aC.querySelectorAll('.config-item');
-      for (const n of aI) {
-        const mN = n.querySelector('.dev-number'),
-          mM = mN ? mN.textContent.match(M_RX) : null;
+      for (const n of aC.getElementsByClassName('config-item')) {
+        const mM = n.getElementsByClassName('dev-number')[0]?.textContent.match(M_RX);
         if (mM) {
-          oDC[mM[0].toLowerCase().replace(/-/g, ':')] = n;
+          oDC[mM[0].toLowerCase().replaceAll('-', ':')] = n;
         }
       }
     }
     else {
-      const gI = aC.querySelectorAll('.gege-list-item');
-      for (const n of gI) {
+      for (const n of aC.getElementsByClassName('gege-list-item')) {
         const m = n.getAttribute('data-gege-mac');
         if (m) oDC[m] = n;
       }
     }
             if (bd.parentNode) {
-        const setText = (id, text) => { const el = bd.querySelector(id); if (el) el.textContent = text; };
+        const setText = (id, text) => { const el = (bd._g ??= Object.create(null))[id] ??= bd.querySelector(id); if (el && el._t !== text) { el._t = text; _tN(el).nodeValue = text; } };
         setText('#gb-wan-up-bytes', `🔼 ${fB(wU)}`);
         setText('#gb-wan-down-bytes', `🔽 ${fB(wD)}`);
         setText('#gb-wan-up-bps', `🔼 ${fBy(wU)}`);
@@ -649,11 +635,12 @@ function 记总速率图(u, d) {
         setText('#gb-lan-down-vol', `🔽 ${fV(LDn)}`);
         setText('#gb-wan-up-vol', `🔼 ${fV(S.wTotUp)}`);
         setText('#gb-wan-down-vol', `🔽 ${fV(S.wTotDn)}`);
-        if (S.pI?.ports?.length) {
-          bd.querySelector('#gb-phys-row').style.display = 'flex';
+        if (S.pI?.ports?.length && S.pI !== S._lastPI) {
+          S._lastPI = S.pI;
+          bd._g['#gb-phys-row'].style.display = 'flex';
           let h = '';
           for (let i = 0; i < S.pI.ports.length; i++) h += `<span style="margin-right:14px;color:${S.pI.ports[i].connected?'#333':'#999'};">${S.pI.ports[i].name==='wan'?'WAN':S.pI.ports[i].name==='lan'?'LAN '+i:S.pI.ports[i].name.toUpperCase()+' '+(i+1)}：${S.pI.ports[i].connected?(S.pI.ports[i].portSpeedType===2?'2.5GE':'GE'):'未连接'}</span>`;
-          bd.querySelector('#gb-phys-data').innerHTML = h;
+          bd._g['#gb-phys-data'].innerHTML = h;
         }
         画总速率图(bd);
                 if (bd.querySelector('#gb-ratio-display')) {
@@ -669,111 +656,91 @@ function 记总速率图(u, d) {
             const inv_LDn = LDn > 0 ? 100 / LDn : 0;
       const inv_sU = sU > 0 ? 100 / sU : 0;
       const inv_sD = sD > 0 ? 100 / sD : 0;
-      for (let m in cI) {
-        let it = oDC[m];
+      for (const m in cI) {
+        const it = oDC[m];
         if (!it) continue;
         const cC = cI[m] || { upRate: 0, dnRate: 0, iface: "" },
-              cS = S.cls[m] || { intUp: 0, intDn: 0, onS: 0 };
-        let cache = it._gege || (it._gege = {});
-        const hqU = cS.intUp || 0;
-        const hqD = cS.intDn || 0;
-        const tN = cache.timeNode ??= it.querySelector('.gege-online-time');
-        if (tN && cS.onS > 0) tN.textContent = `在线：${fOT(cS.onS)}`;
-        const dI = cache.devIntro ??= it.querySelector('.dev-intro');
-        const inf = cache.info ??= it.querySelector('.info');
+              cS = S.cls[m] || { intUp: 0, intDn: 0, onS: 0 },
+              cache = it._gege ??= {},
+              hqU = cS.intUp || 0,
+              hqD = cS.intDn || 0;
+        if (cS.onS > 0 && (cache.timeNode ??= it.querySelector('.gege-online-time'))) cache.timeNode.textContent = `在线：${fOT(cS.onS)}`;
+        const dI = cache.devIntro ??= it.querySelector('.dev-intro'),
+              inf = cache.info ??= it.querySelector('.info');
         if (dI && inf) {
-          let rB = cache.rBox ??= dI.querySelector('.gege-ratio-box');
-          if (!rB) {
-            const oRB = inf.querySelector('.gege-ratio-box'); if (oRB) oRB.remove();
-            rB = document.createElement('div'); rB.className = 'gege-ratio-box';
-            rB.style.cssText = 'margin-top: 4px; width: 95%; margin-bottom: 2px;';
-            rB.innerHTML = `<div class="gege-ratio-top"><span class="v-port"></span><span class="v-interval" style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: normal; font-size: 12.5px; opacity: 0.75; letter-spacing: 0.5px;"><span class="c-up"></span><span style="color:#666; margin:0 3px;">，</span><span class="c-down"></span></span><span class="v-rt-pct"></span></div><div class="gege-ratio-bar"><div class="gege-ratio-bar-inner"></div></div>`;
-            dI.appendChild(rB);
-                        cache.rBox = rB;
+          if (!(cache.rBox ??= dI.querySelector('.gege-ratio-box'))) {
+            inf.querySelector('.gege-ratio-box')?.remove();
+            cache.rBox = document.createElement('div'); cache.rBox.className = 'gege-ratio-box';
+            cache.rBox.style.cssText = 'margin-top: 4px; width: 95%; margin-bottom: 2px;';
+            cache.rBox.innerHTML = `<div class="gege-ratio-top"><span class="v-port"></span><span class="v-interval" style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: normal; font-size: 12.5px; opacity: 0.75; letter-spacing: 0.5px;"><span class="c-up"></span><span style="color:#666; margin:0 3px;">，</span><span class="c-down"></span></span><span class="v-rt-pct"></span></div><div class="gege-ratio-bar"><div class="gege-ratio-bar-inner"></div></div>`;
+            dI.appendChild(cache.rBox);
           }
           
-          const bR = (hqU + hqD) > 0 ? (hqU * 100 / (hqU + hqD)) : 0;
-          let tC = "", tCol;
-          if (CONFIG.calcMode === 1) {
-            const rt = hqD > 0 ? (hqU / hqD) : (hqU > 0 ? Infinity : 0);
-            if (rt > CONFIG.ratioExtremeUp) { tCol = '#ff4c00'; tC = (rt === Infinity ? '∞' : rt.toFixed(2)) + '⚠️'; }
-            else if (rt > CONFIG.ratioWarnUp) { tCol = '#ff4c00'; tC = (rt * 100).toFixed(1) + '%'; }
-            else if (rt > CONFIG.ratioExtremeDown) { tCol = '#0059fa'; tC = (rt * 100).toFixed(1) + '%'; }
-            else { tCol = '#0059fa'; const rRt = hqU > 0 ? (hqD / hqU) : (hqD > 0 ? Infinity : 0); tC = (rRt === Infinity ? '∞' : rRt.toFixed(1)) + 'x'; }
-          } else {
-            tCol = bR > CONFIG.ratioThreshold ? '#ff4c00' : '#0059fa';
-            tC = bR.toFixed(1) + '%';
-          }
           const pt = CONFIG.portMap[cC.iface] || cC.iface || "未知";
-          if (cache.pt !== pt) { cache.pt = pt; (cache.rBoxPort ??= rB.querySelector('.v-port')).textContent = pt; }
-                    (cache.rBoxUp ??= rB.querySelector('.v-interval .c-up')).textContent = '' + fSV(hqU);
-          (cache.rBoxDn ??= rB.querySelector('.v-interval .c-down')).textContent = '' + fSV(hqD);
-          const rtP = cache.rtPct ??= rB.querySelector('.v-rt-pct');
-          if (cache.kC !== tC || cache.kCol !== tCol) { cache.kC = tC; cache.kCol = tCol; rtP.textContent = tC; rtP.style.color = tCol; }
-          const kB = (bR * 10 + .5) | 0;
-          if (cache.kB !== kB) { cache.kB = kB; (cache.rBoxBar ??= rB.querySelector('.gege-ratio-bar-inner')).style.transform = `scaleX(${bR > 100 ? 1 : bR * 0.01})`; }
-                    const ipNode = cache.ipNode ??= inf.querySelector('.dev-ip');
-          if (ipNode) {
-            let zBadge = cache.zBadge ??= ipNode.querySelector('.gege-zero-badge');
-            if (!zBadge) {
-              zBadge = document.createElement('span'); zBadge.className = 'gege-zero-badge gege-box';
-              ipNode.style.display = 'flex'; ipNode.style.justifyContent = 'space-between';
-              zBadge.style.cssText = 'color: #999; font-size: 11.5px; font-family: system-ui, sans-serif; margin-right: 5px;';
-                            ipNode.appendChild(zBadge);
-              cache.zBadge = zBadge;
+          if (cache.pt !== pt) { cache.pt = pt; (cache.rBoxPort ??= _tN(cache.rBox.querySelector('.v-port'))).nodeValue = pt; }
+          if (cache.qU !== hqU || cache.qD !== hqD) {
+            if (cache.qU !== hqU) { cache.qU = hqU; (cache.rBoxUp ??= _tN(cache.rBox.querySelector('.v-interval .c-up'))).nodeValue = '' + fSV(hqU); }
+            if (cache.qD !== hqD) { cache.qD = hqD; (cache.rBoxDn ??= _tN(cache.rBox.querySelector('.v-interval .c-down'))).nodeValue = '' + fSV(hqD); }
+            const bR = (hqU + hqD) > 0 ? (hqU * 100 / (hqU + hqD)) : 0, kB = (bR * 10 + .5) | 0;
+            let tC = "", tCol;
+            if (CONFIG.calcMode === 1) {
+              const rt = hqD > 0 ? (hqU / hqD) : (hqU > 0 ? Infinity : 0);
+              if (rt > CONFIG.ratioExtremeUp) { tCol = '#ff4c00'; tC = (rt === Infinity ? '∞' : rt.toFixed(2)) + '⚠️'; }
+              else if (rt > CONFIG.ratioWarnUp) { tCol = '#ff4c00'; tC = (rt * 100).toFixed(1) + '%'; }
+              else if (rt > CONFIG.ratioExtremeDown) { tCol = '#0059fa'; tC = (rt * 100).toFixed(1) + '%'; }
+              else { tCol = '#0059fa'; const rRt = hqU > 0 ? (hqD / hqU) : (hqD > 0 ? Infinity : 0); tC = (rRt === Infinity ? '∞' : rRt.toFixed(1)) + 'x'; }
+            } else {
+              tCol = bR > CONFIG.ratioThreshold ? '#ff4c00' : '#0059fa';
+              tC = `${(kB / 10) | 0}.${kB % 10}%`;
             }
-            zBadge.textContent = ((cS.zUC || 0) + (cS.zDC || 0)) < 6 ? "" : `[0估] ${!cS.zEU ? '' : fSV(cS.zEU)}，${!cS.zED ? '' : fSV(cS.zED)}｜${cS.zUC || 0},${cS.zDC || 0}`;
+            if (cache.kC !== tC || cache.kCol !== tCol) { cache.kC = tC; cache.kCol = tCol; _tN(cache.rtPct ??= cache.rBox.querySelector('.v-rt-pct')).nodeValue = tC; cache.rtPct.style.color = tCol; }
+            if (cache.kB !== kB) { cache.kB = kB; (cache.rBoxBar ??= cache.rBox.querySelector('.gege-ratio-bar-inner')).style.transform = `scaleX(${bR > 100 ? 1 : bR * 0.01})`; }
           }
-          let bx = cache.upBox ??= inf.querySelector('.gege-up-box');
-          if (!bx || bx.querySelector('.t-row')) {
-            if (bx) bx.remove();
-            const oUB = dI.querySelector('.gege-up-box'); if (oUB) oUB.remove();
-            bx = document.createElement('div'); bx.className = 'gege-up-box';
-            bx.style.cssText = 'display:flex; align-items:center; width:95%; margin-top:0px; margin-bottom:2px;';
-            bx.innerHTML = `<span class="v-vol" style="display:none;"></span><div class="zte-thin-bar" style="flex:1; margin:0;"><div class="zte-thin-bar-inner up"></div></div><span class="v-pct c-up" style="font-size:11.5px; font-weight:bold; font-family:system-ui, sans-serif; width:40px; text-align:right;"></span>`;
-            inf.appendChild(bx);
-            cache.upBox = bx;
+          if ((cache.ipNode ??= inf.querySelector('.dev-ip'))) {
+            if (!(cache.zBadge ??= cache.ipNode.querySelector('.gege-zero-badge'))) {
+              cache.zBadge = document.createElement('span'); cache.zBadge.className = 'gege-zero-badge gege-box';
+              cache.ipNode.style.display = 'flex'; cache.ipNode.style.justifyContent = 'space-between';
+              cache.zBadge.style.cssText = 'color: #999; font-size: 11.5px; font-family: system-ui, sans-serif; margin-right: 5px;';
+              cache.ipNode.appendChild(cache.zBadge);
+            }
+            if (cache.zK !== ((cS.zUC || 0) + (cS.zDC || 0) < 6 ? 0 : (cS.zUC || 0) + (cS.zDC || 0))) { cache.zK = (cS.zUC || 0) + (cS.zDC || 0) < 6 ? 0 : (cS.zUC || 0) + (cS.zDC || 0); _tN(cache.zBadge).nodeValue = cache.zK < 6 ? "" : `[0估] ${!cS.zEU ? '' : fSV(cS.zEU)}，${!cS.zED ? '' : fSV(cS.zED)}｜${cS.zUC || 0},${cS.zDC || 0}`; }
           }
-          const p = hqU * inv_boardUp;
-                              (cache.upVol ??= bx.querySelector('.v-vol')).textContent = fV(cS.intUp);
-          const kU = (p * 10 + .5) | 0;
-          if (cache.kU !== kU) { cache.kU = kU; (cache.upPct ??= bx.querySelector('.v-pct')).textContent = `${(kU / 10) | 0}.${kU % 10}%`; (cache.upBar ??= bx.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${p > 100 ? 1 : p * 0.01})`; }
+          if (!(cache.upBox ??= inf.querySelector('.gege-up-box')) || cache.upBox.querySelector('.t-row')) {
+            if (cache.upBox) cache.upBox.remove();
+            dI.querySelector('.gege-up-box')?.remove();
+            cache.upBox = document.createElement('div'); cache.upBox.className = 'gege-up-box';
+            cache.upBox.style.cssText = 'display:flex; align-items:center; width:95%; margin-top:0px; margin-bottom:2px;';
+            cache.upBox.innerHTML = `<span class="v-vol" style="display:none;"></span><div class="zte-thin-bar" style="flex:1; margin:0;"><div class="zte-thin-bar-inner up"></div></div><span class="v-pct c-up" style="font-size:11.5px; font-weight:bold; font-family:system-ui, sans-serif; width:40px; text-align:right;"></span>`;
+            inf.appendChild(cache.upBox);
+          }
+          if (cache.vIU !== cS.intUp) { cache.vIU = cS.intUp; (cache.upVol ??= _tN(cache.upBox.querySelector('.v-vol'))).nodeValue = fV(cS.intUp); }
+          if (cache.kU !== ((hqU * inv_boardUp * 10 + .5) | 0)) { cache.kU = (hqU * inv_boardUp * 10 + .5) | 0; (cache.upPct ??= _tN(cache.upBox.querySelector('.v-pct'))).nodeValue = `${(cache.kU / 10) | 0}.${cache.kU % 10}%`; (cache.upBar ??= cache.upBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${hqU * inv_boardUp > 100 ? 1 : hqU * inv_boardUp * 0.01})`; }
 
-          let dBx = cache.dBox ??= inf.querySelector('.gege-down-box');
-          if (!dBx || dBx.querySelector('.t-row')) {
-            if (dBx) dBx.remove();
-            dBx = document.createElement('div'); dBx.className = 'gege-down-box';
-            dBx.style.cssText = 'display:flex; align-items:center; width:95%; margin-top:6px; margin-bottom:2px;';
-            dBx.innerHTML = `<span class="v-vol" style="display:none;"></span><div class="zte-thin-bar" style="flex:1; margin:0;"><div class="zte-thin-bar-inner down"></div></div><span class="v-pct c-down" style="font-size:11.5px; font-weight:bold; font-family:system-ui, sans-serif; width:40px; text-align:right;"></span>`;
-            inf.appendChild(dBx);
-            cache.dBox = dBx;
+          if (!(cache.dBox ??= inf.querySelector('.gege-down-box')) || cache.dBox.querySelector('.t-row')) {
+            if (cache.dBox) cache.dBox.remove();
+            cache.dBox = document.createElement('div'); cache.dBox.className = 'gege-down-box';
+            cache.dBox.style.cssText = 'display:flex; align-items:center; width:95%; margin-top:6px; margin-bottom:2px;';
+            cache.dBox.innerHTML = `<span class="v-vol" style="display:none;"></span><div class="zte-thin-bar" style="flex:1; margin:0;"><div class="zte-thin-bar-inner down"></div></div><span class="v-pct c-down" style="font-size:11.5px; font-weight:bold; font-family:system-ui, sans-serif; width:40px; text-align:right;"></span>`;
+            inf.appendChild(cache.dBox);
           }
-          const dp = cS.intDn * inv_LDn;
-          (cache.dBoxVol ??= dBx.querySelector('.v-vol')).textContent = fV(cS.intDn);
-          const kD = (dp * 10 + .5) | 0;
-          if (cache.kD !== kD) { cache.kD = kD; (cache.dBoxPct ??= dBx.querySelector('.v-pct')).textContent = `${(kD / 10) | 0}.${kD % 10}%`; (cache.dBoxBar ??= dBx.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${dp > 100 ? 1 : dp * 0.01})`; }
+          if (cache.vID !== cS.intDn) { cache.vID = cS.intDn; (cache.dBoxVol ??= _tN(cache.dBox.querySelector('.v-vol'))).nodeValue = fV(cS.intDn); }
+          if (cache.kD !== ((cS.intDn * inv_LDn * 10 + .5) | 0)) { cache.kD = (cS.intDn * inv_LDn * 10 + .5) | 0; (cache.dBoxPct ??= _tN(cache.dBox.querySelector('.v-pct'))).nodeValue = `${(cache.kD / 10) | 0}.${cache.kD % 10}%`; (cache.dBoxBar ??= cache.dBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${cS.intDn * inv_LDn > 100 ? 1 : cS.intDn * inv_LDn * 0.01})`; }
         }
         
-        const sp = cache.speed ??= it.querySelector('.speed');
-        if (sp) {
-          let enh = cache.enh ??= sp.querySelector('.zte-enhance-speed');
-          if (!enh) {
-            sp.querySelectorAll('.connect-up, .connect-down').forEach(n => { n.style.display = 'none'; });
-            enh = document.createElement('div'); enh.className = 'zte-enhance-speed';
-            enh.innerHTML = `<div class="zte-bar-wrap zte-bar-up"><span class="v-val" style="white-space: nowrap; flex-shrink: 0;"></span><span class="v-spark" style="font-family: monospace; letter-spacing: -1.5px; font-size: 11px; margin: 0 8px; opacity: 0.65; white-space: pre; flex: 1; overflow: hidden; text-align: right;"></span><span class="v-pct" style="white-space: nowrap; flex-shrink: 0;"></span></div><div class="zte-bar-wrap zte-bar-down"><span class="v-val" style="white-space: nowrap; flex-shrink: 0;"></span><span class="v-spark" style="font-family: monospace; letter-spacing: -1.5px; font-size: 11px; margin: 0 8px; opacity: 0.65; white-space: pre; flex: 1; overflow: hidden; text-align: right;"></span><span class="v-pct" style="white-space: nowrap; flex-shrink: 0;"></span></div>`;
-            sp.appendChild(enh);
-            cache.enh = enh;
+        if ((cache.speed ??= it.querySelector('.speed'))) {
+          if (!(cache.enh ??= cache.speed.querySelector('.zte-enhance-speed'))) {
+            cache.speed.querySelectorAll('.connect-up, .connect-down').forEach(n => { n.style.display = 'none'; });
+            cache.enh = document.createElement('div'); cache.enh.className = 'zte-enhance-speed';
+            cache.enh.innerHTML = `<div class="zte-bar-wrap zte-bar-up"><span class="v-val" style="white-space: nowrap; flex-shrink: 0;"></span><span class="v-spark" style="font-family: monospace; letter-spacing: -1.5px; font-size: 11px; margin: 0 8px; opacity: 0.65; white-space: pre; flex: 1; overflow: hidden; text-align: right;"></span><span class="v-pct" style="white-space: nowrap; flex-shrink: 0;"></span></div><div class="zte-bar-wrap zte-bar-down"><span class="v-val" style="white-space: nowrap; flex-shrink: 0;"></span><span class="v-spark" style="font-family: monospace; letter-spacing: -1.5px; font-size: 11px; margin: 0 8px; opacity: 0.65; white-space: pre; flex: 1; overflow: hidden; text-align: right;"></span><span class="v-pct" style="white-space: nowrap; flex-shrink: 0;"></span></div>`;
+            cache.speed.appendChild(cache.enh);
           }
-          const pu = cC.upRate * inv_sU,
-              pd = cC.dnRate * inv_sD,
-              bU = cache.bU ??= enh.querySelector('.zte-bar-up'),
-              bD = cache.bD ??= enh.querySelector('.zte-bar-down');
+          const bU = cache.bU ??= cache.enh.querySelector('.zte-bar-up'),
+              bD = cache.bD ??= cache.enh.querySelector('.zte-bar-down');
           
-          const kPU = (pu * 10 + .5) | 0, kPD = (pd * 10 + .5) | 0;
-          if (cache.kPU !== kPU) { cache.kPU = kPU; bU.style.setProperty('--p-up', pu > 100 ? 1 : pu * 0.01); (cache.bUPct ??= bU.querySelector('.v-pct')).textContent = `${(kPU / 10) | 0}.${kPU % 10}%`; }
-          if (cache.rU !== cC.upRate) { cache.rU = cC.upRate; (cache.bUVal ??= bU.querySelector('.v-val')).textContent = `🔼 ${fBy(cC.upRate)}`; }
-          if (cache.kPD !== kPD) { cache.kPD = kPD; bD.style.setProperty('--p-down', pd > 100 ? 1 : pd * 0.01); (cache.bDPct ??= bD.querySelector('.v-pct')).textContent = `${(kPD / 10) | 0}.${kPD % 10}%`; }
-          if (cache.rD !== cC.dnRate) { cache.rD = cC.dnRate; (cache.bDVal ??= bD.querySelector('.v-val')).textContent = `🔽 ${fBy(cC.dnRate)}`; }
+          if (cache.kPU !== ((cC.upRate * inv_sU * 10 + .5) | 0)) { cache.kPU = (cC.upRate * inv_sU * 10 + .5) | 0; bU.style.setProperty('--p-up', cC.upRate * inv_sU > 100 ? 1 : cC.upRate * inv_sU * 0.01); (cache.bUPct ??= _tN(bU.querySelector('.v-pct'))).nodeValue = `${(cache.kPU / 10) | 0}.${cache.kPU % 10}%`; }
+          if (cache.rU !== cC.upRate) { cache.rU = cC.upRate; (cache.bUVal ??= _tN(bU.querySelector('.v-val'))).nodeValue = `🔼 ${fBy(cC.upRate)}`; }
+          if (cache.kPD !== ((cC.dnRate * inv_sD * 10 + .5) | 0)) { cache.kPD = (cC.dnRate * inv_sD * 10 + .5) | 0; bD.style.setProperty('--p-down', cC.dnRate * inv_sD > 100 ? 1 : cC.dnRate * inv_sD * 0.01); (cache.bDPct ??= _tN(bD.querySelector('.v-pct'))).nodeValue = `${(cache.kPD / 10) | 0}.${cache.kPD % 10}%`; }
+          if (cache.rD !== cC.dnRate) { cache.rD = cC.dnRate; (cache.bDVal ??= _tN(bD.querySelector('.v-val'))).nodeValue = `🔽 ${fBy(cC.dnRate)}`; }
           let clU = (S.aWu * 0.1) || 0; if (clU < 512000) clU = 512000;
           let clD = (S.aWd * 0.125) || 0;
           for (let i = 0; i < 128; i++) { if (cS.hU[i] > clU) clU = cS.hU[i]; if (cS.hD[i] > clD) clD = cS.hD[i]; }
@@ -796,8 +763,8 @@ function 记总速率图(u, d) {
   async function bVD(ol, cI) {
     try {
       let h2 = [], h5 = [], h6 = [], hW = [];
-      for (let m in cI) {
-        let d = cI[m], tS = fOT(d.onSec), ifc = d.iface;
+      for (const m in cI) {
+        const d = cI[m], tS = fOT(d.onSec), ifc = d.iface;
         let htm = `<div class="col-md-12 col-xs-12 config-item gege-list-item" data-gege-mac="${m}"><div class="config-item-box" style="display:flex;align-items:stretch;"><div class="col-md-5 col-xs-7 logo" style="width:33%;display:flex;flex-direction:row;align-items:center;"><div class="dev-logo" style="width:50px;height:50px;min-width:50px;margin-right:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;"></div><div class="dev-intro" style="flex:1;display:flex;flex-direction:column;justify-content:flex-start;min-height:50px;"><div style="display:flex;justify-content:space-between;align-items:baseline;width:95%;"><div class="dev-name" style="font-weight:bold;color:#333;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;margin-right:8px;">${escapeHTML(d.name)}</div><div class="gege-rssi" style="font-size:12px;font-weight:bold;color:#666;font-family:Consolas;white-space:nowrap;flex-shrink:0;"></div></div><div class="gege-online-time" style="color:#999;font-size:12px;font-family:system-ui,sans-serif;margin-top:4px;">${tS?'在线：'+tS:''}</div></div></div><div class="col-md-4 col-xs-5 info" style="width:27%;display:flex;flex-direction:column;padding:0 10px;border-right:1px solid #eee;"><div class="dev-ip" style="color:#666;font-family:system-ui,sans-serif;">${escapeHTML(d.ip)}</div><div class="dev-number grey" style="color:#999;font-size:12px;font-family:system-ui,sans-serif;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width:40%;display:flex;flex-direction:column;justify-content:center;padding:0 10px;"></div></div></div>`;
         if (ifc === '2.4G') h2.push(htm);
         else if (ifc === '5G') h5.push(htm);

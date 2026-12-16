@@ -68,7 +68,8 @@
 
   // ======== [1] 工具 ========
   const $ = (s, r = document) => r.querySelector(s);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }, ESC_RX = /[&<>"']/g, escFn = c => ESC_MAP[c];
+  const esc = s => s ? String(s).replace(ESC_RX, escFn) : '';
   const gbk = new TextDecoder('gb18030'), u8 = new TextDecoder('utf-8');
   // Transfer_meaning 的值是 \xNN 转义（可能是 UTF-8 多字节），按字节还原
   const unesc = s => s.replace(/(?:\\x[0-9a-fA-F]{2})+/g, m => {
@@ -103,14 +104,16 @@
     const buf = await r.arrayBuffer(), n = performance.now(); // 以响应到达时刻为本页数据的时间
     return { t: gbk.decode(buf), n };
   }
+  const MEAN_RX = /Transfer_meaning\('([^']*)','((?:[^'\\]|\\.)*)'\)/g;
+  const KV_RX = /<td[^>]*class="tdleft"[^>]*>([\s\S]*?)<\/td>\s*<td[^>]*class="tdright"[^>]*>([\s\S]*?)<\/td>/g, TAG_RX = /<[^>]*>/g;
   function meaning(t) {
-    const d = {}, re = /Transfer_meaning\('([^']*)','((?:[^'\\]|\\.)*)'\)/g; let m;
-    while ((m = re.exec(t))) d[m[1]] = unesc(m[2]);
+    const d = {}; let m; MEAN_RX.lastIndex = 0;
+    while ((m = MEAN_RX.exec(t))) d[m[1]] = unesc(m[2]);
     return d;
   }
   function kvRows(t) {
-    const out = [], re = /<td[^>]*class="tdleft"[^>]*>([\s\S]*?)<\/td>\s*<td[^>]*class="tdright"[^>]*>([\s\S]*?)<\/td>/g; let m;
-    while ((m = re.exec(t))) out.push([m[1].split(/<[^>]*>/).join('').trim(), m[2].split(/<[^>]*>/).join('').trim()]);
+    const out = []; let m; KV_RX.lastIndex = 0;
+    while ((m = KV_RX.exec(t))) out.push([m[1].replace(TAG_RX, '').trim(), m[2].replace(TAG_RX, '').trim()]);
     return out;
   }
   const slashBytes = v => +String(v).split('/')[1];
@@ -247,9 +250,9 @@
     const g = S.gem[S.wanName];
     S.wanUp = g.up.rate; S.wanDn = g.dn.rate; S.wanRawU = g.txB; S.wanRawD = g.rxB;
     S.wanIntU.feed(S.wanUp, n); S.wanIntD.feed(S.wanDn, n);
-    const u = S.wanUp, d = S.wanDn, c = S.总图点数, i = c & 8191; // 总速率图：8192 点环形缓冲（原生同款）
-    if (!i && c && CONFIG.WAN速率序列自动导出) { const a = wa ||= document.createElement('a'), t = Date.now(); wu && URL.revokeObjectURL(wu); a.href = wu = URL.createObjectURL(new Blob([`\uFEFF时间戳毫秒,${t}\n采样间隔秒,${CONFIG.refreshInterval * CONFIG.ponEvery}\n上行bit/s,${S.总上行图.join()}\n下行bit/s,${S.总下行图.join()}`], {type: 'text/csv;charset=utf-8;'})); a.download = `哥哥科技_WAN速率序列_${t}.csv`; a.click(); }
-    S.总上行图[i] = u; S.总下行图[i] = d; S.总图点数 = c + 1;
+    const u = S.wanUp, d = S.wanDn; // 总速率图：8192 点环形缓冲（原生同款）
+    if (!(S.总图点数 & 8191) && S.总图点数 && CONFIG.WAN速率序列自动导出) { wa ||= document.createElement('a'); const t = Date.now(); wu && URL.revokeObjectURL(wu); wa.href = wu = URL.createObjectURL(new Blob([`\uFEFF时间戳毫秒,${t}\n采样间隔秒,${CONFIG.refreshInterval * CONFIG.ponEvery}\n上行bit/s,${S.总上行图.join()}\n下行bit/s,${S.总下行图.join()}`], {type: 'text/csv;charset=utf-8;'})); wa.download = `哥哥科技_WAN速率序列_${t}.csv`; wa.click(); }
+    S.总上行图[S.总图点数 & 8191] = u; S.总下行图[S.总图点数 & 8191] = d; S.总图点数++;
     if (u > S.wMaxU) S.wMaxU = u; if (d > S.wMaxD) S.wMaxD = d;
     if (u > 0 && u < S.wMinU) S.wMinU = u; if (d > 0 && d < S.wMinD) S.wMinD = d;
   }
@@ -299,12 +302,11 @@
     // （后台标签页定时器被降频到每分钟一次时，最长间隔约 260 秒，仍在 300 秒以内）
     if (Date.now() - S.keepAt > 200000) { document.getElementById('mainFrame')?.contentWindow?.callbackfuncReset?.(); S.keepAt = Date.now(); }
     try {
-      const go = () => S.run && !S.cool; // 关面板或本轮已出错：剩下的页面一个都不再拉（每拉一页光猫都会换发令牌）
       await run('topo', async () => { const { t, n } = await getPage('topo_t'); ingestTopo(parseTopo(t), n); });
-      if (go() && S.tick % CONFIG.ponEvery === 0) await run('pon', async () => { const { t, n } = await getPage('pon_status_stat_info_t'); ingestPon(parsePon(t), n); });
-      if (go() && S.tick % CONFIG.slowEvery === 0) {
+      if (S.run && !S.cool && S.tick % CONFIG.ponEvery === 0) await run('pon', async () => { const { t, n } = await getPage('pon_status_stat_info_t'); ingestPon(parsePon(t), n); });
+      if (S.run && !S.cool && S.tick % CONFIG.slowEvery === 0) {
         await run('lan', async () => { const { t, n } = await getPage('status_lan_info_t'); ingestLan(parseLan(t), n); });
-        if (go()) await run('wlan', async () => { const { t, n } = await getPage('e8_status_wlan_info_t'); ingestWlan(parseWlan(t), n); });
+        if (S.run && !S.cool) await run('wlan', async () => { const { t, n } = await getPage('e8_status_wlan_info_t'); ingestWlan(parseWlan(t), n); });
       }
     } finally {
       S.tick++; S.busy = false;
@@ -467,19 +469,19 @@
   }
   const _tN = e => e.firstChild || e.appendChild(document.createTextNode(''));
       let _gcVal = new Float64Array(4096), _gcIdx = new Int32Array(4096);
+      const DASH_4 = [4, 4], DASH_0 = [];
       function 画总速率图(bd) {
-        const box = 初始化总速率图(bd), cv = box._cv, W = box.clientWidth | 0, H = box.clientHeight | 0, R = window.devicePixelRatio || 1;
+        const box = 初始化总速率图(bd), W = box.clientWidth | 0, H = box.clientHeight | 0, R = window.devicePixelRatio || 1;
         if (W < 40 || H < 40) return;
         const gw = W - 42, n = Math.min(S.总图点数, 8000), bins = Math.max(1, Math.min(n, gw));
-        const li = (S.总图点数 - 1) & 8191;
         _tN(box._gcMeta).nodeValue = `采样:${CONFIG.refreshInterval * CONFIG.ponEvery}s  点:${S.总图点数}`;
         if (box._mu !== S.wMaxU || box._md !== S.wMaxD || box._nu !== S.wMinU || box._nd !== S.wMinD) {
           box._mu = S.wMaxU; box._md = S.wMaxD; box._nu = S.wMinU; box._nd = S.wMinD;
           _tN(box._gcRange).nodeValue = box._gcRange.title = `峰↑${fRate(S.wMaxU)} ↓${fRate(S.wMaxD)}  谷↑${S.wMinU < Infinity ? fRate(S.wMinU) : '--'} ↓${S.wMinD < Infinity ? fRate(S.wMinD) : '--'}`;
         }
-        _tN(box._gcUp).nodeValue = `发 ${fRate(n ? S.总上行图[li] : 0)}`;
-        _tN(box._gcDown).nodeValue = `收 ${fRate(n ? S.总下行图[li] : 0)}`;
-        if (cv.width !== (W * R | 0) || cv.height !== (H * R | 0)) { cv.width = W * R | 0; cv.height = H * R | 0; cv.style.width = '100%'; cv.style.height = '100%'; }
+        _tN(box._gcUp).nodeValue = `发 ${fRate(n ? S.总上行图[(S.总图点数 - 1) & 8191] : 0)}`;
+        _tN(box._gcDown).nodeValue = `收 ${fRate(n ? S.总下行图[(S.总图点数 - 1) & 8191] : 0)}`;
+        if (box._cv.width !== (W * R | 0) || box._cv.height !== (H * R | 0)) { box._cv.width = W * R | 0; box._cv.height = H * R | 0; box._cv.style.width = '100%'; box._cv.style.height = '100%'; }
         else if (box._lp >= 0 && n > bins && S.总图点数 - box._lp < n / bins) return;
         box._lp = S.总图点数;
         const x = box._cx; x.setTransform(R,0,0,R,0,0); x.clearRect(0,0,W,H);
@@ -508,12 +510,12 @@
           for (let k = 0; k < n; k++) { const u = AU[(st + k) & 8191], d = AD[(st + k) & 8191]; if (u > ym) ym = u; if (d > ym) ym = d; su += u; sd += d; }
         }
         x.fillStyle = 'rgba(255,255,255,.58)'; x.strokeStyle = 'rgba(0,89,250,.88)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect ? x.roundRect(.5,.5,W-1,H-1,8) : x.rect(.5,.5,W-1,H-1); x.fill(); x.stroke();
-        x.setLineDash([4,4]); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
+        x.setLineDash(DASH_4); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
         x.beginPath();
-        for (let i = 5; i--; ) { const y = 20 + gh * i * .25; x.moveTo(34,y); x.lineTo(W-8,y); }
-        for (let i = 7; i--; ) { const xx = 34 + gw * i / 6; x.moveTo(xx,20); x.lineTo(xx,H-25); }
+        for (let i = 5; i--; ) { x.moveTo(34, 20 + gh * i * .25); x.lineTo(W - 8, 20 + gh * i * .25); }
+        for (let i = 7; i--; ) { x.moveTo(34 + gw * i / 6, 20); x.lineTo(34 + gw * i / 6, H - 25); }
         x.stroke();
-        x.setLineDash([]);
+        x.setLineDash(DASH_0);
         _tN(box._gcExtra).nodeValue = `均↑${fRate(n ? (n === 8000 ? su * .000125 : su / n) : 0)} ↓${fRate(n ? (n === 8000 ? sd * .000125 : sd / n) : 0)}`;
         if (!n) return;
         const sx = n > 1 ? gw / (n - 1) : 0, x0 = n > 1 ? 34 : 34 + gw, ky = gh / ym, yb = H - 25;
@@ -522,9 +524,9 @@
           for (let line = 0; line < 2; line++) {
             x.strokeStyle = line ? '#006400' : '#ff1b00'; x.beginPath();
             for (let q = 0; q < bins; q++) {
-              const o = (q << 2) + (line << 1), mn = _gcVal[o], mx = _gcVal[o + 1], mi = _gcIdx[o], ma = _gcIdx[o + 1];
-              if (mi <= ma) { q ? x.lineTo(x0 + sx * mi, yb - mn * ky) : x.moveTo(x0 + sx * mi, yb - mn * ky); if (ma !== mi) x.lineTo(x0 + sx * ma, yb - mx * ky); }
-              else { q ? x.lineTo(x0 + sx * ma, yb - mx * ky) : x.moveTo(x0 + sx * ma, yb - mx * ky); x.lineTo(x0 + sx * mi, yb - mn * ky); }
+              const o = (q << 2) + (line << 1), mi = _gcIdx[o], ma = _gcIdx[o + 1];
+              if (mi <= ma) { q ? x.lineTo(x0 + sx * mi, yb - _gcVal[o] * ky) : x.moveTo(x0 + sx * mi, yb - _gcVal[o] * ky); if (ma !== mi) x.lineTo(x0 + sx * ma, yb - _gcVal[o + 1] * ky); }
+              else { q ? x.lineTo(x0 + sx * ma, yb - _gcVal[o + 1] * ky) : x.moveTo(x0 + sx * ma, yb - _gcVal[o + 1] * ky); x.lineTo(x0 + sx * mi, yb - _gcVal[o] * ky); }
             }
             x.stroke();
           }
@@ -581,22 +583,28 @@
     b.title = '哥哥科技 光猫监控' + (!isMain ? '（当前页面不是光猫主界面）' : S.cool ? '（上次读取失败，冷却后自动重试）' : '');
   }
 
+  const _pc = (a, b) => ((a * 100) / (b || Infinity) || 0).toFixed(1) + '%';
+  const _ago = k => { const a = (Date.now() - S.ok[k]) * 0.001; return a < 90 ? Math.round(a) + 's前' : Math.round(a / 60) + 'min前'; };
+  const _prow = (label, key, info, store, extra) => {
+    const u = store[key + ':up'], d = store[key + ':dn']; if (!u || !d) return '';
+    return `<tr><td>${label}</td><td>${extra}</td><td class="up">${fBps(u.rate)}</td><td class="dn">${fBps(d.rate)}</td><td>${fVol(u.total)}</td><td>${fVol(d.total)}</td><td>${fBy(info.rxB)} / ${fBy(info.txB)}</td></tr>`;
+  };
+  const _STRIP_K = [['pon', '外网'], ['topo', '终端'], ['lan', 'LAN口'], ['wlan', 'Wi-Fi口']];
   function renderBoard(bd, dv) {
     const g = S.gem[S.wanName], q = id => bd._q[id] ??= bd.querySelector('#' + id);
     bd._q ??= {};
     let tU = 0, tD = 0, iU = 0, iD = 0, oU = 0, oD = 0;
     for (const d of dv) { tU += d.up; tD += d.dn; iU += d.iu.tot; iD += d.id.tot; if (d.online) { oU += d.iu.tot; oD += d.id.tot; } }
-    const pc = (a, b) => ((a * 100) / (b || Infinity) || 0).toFixed(1) + '%';
     q('gb-wan-up-bytes').textContent = `🔼 ${fRate(S.wanUp)}`; q('gb-wan-down-bytes').textContent = `🔽 ${fRate(S.wanDn)}`;
     q('gb-wan-up-bps').textContent = `🔼 ${fBps(S.wanUp)}`; q('gb-wan-down-bps').textContent = `🔽 ${fBps(S.wanDn)}`;
     q('gb-wan-port').textContent = S.wanName ? S.wanName + (S.lock ? '' : '（暂定）') : '--';
     q('gb-lan-up-bytes').textContent = `🔼 ${fBps(tU)}`; q('gb-lan-down-bytes').textContent = `🔽 ${fBps(tD)}`;
-    q('gb-perc-up').textContent = `🔼 ${pc(tU, S.wanUp)}`; q('gb-perc-down').textContent = `🔽 ${pc(tD, S.wanDn)}`;
+    q('gb-perc-up').textContent = `🔼 ${_pc(tU, S.wanUp)}`; q('gb-perc-down').textContent = `🔽 ${_pc(tD, S.wanDn)}`;
     q('gb-lan-up-vol').textContent = `🔼 ${fVol(iU)}`; q('gb-lan-down-vol').textContent = `🔽 ${fVol(iD)}`;
     q('gb-wan-up-vol').textContent = `🔼 ${fVol(g ? g.up.total : 0)}`; q('gb-wan-down-vol').textContent = `🔽 ${fVol(g ? g.dn.total : 0)}`;
     q('gb-cur-up-vol').textContent = `🔼 ${fVol(oU)}`; q('gb-cur-down-vol').textContent = `🔽 ${fVol(oD)}`;
     q('gb-int-up-vol').textContent = `🔼 ${fVol(S.wanIntU.tot)}`; q('gb-int-down-vol').textContent = `🔽 ${fVol(S.wanIntD.tot)}`;
-    q('gb-ratio-display').innerHTML = `<b><span class="c-up">${pc(iU, S.wanIntU.tot)}</span>，<span class="c-down">${pc(iD, S.wanIntD.tot)}</span></b>`;
+    q('gb-ratio-display').innerHTML = `<b><span class="c-up">${_pc(iU, S.wanIntU.tot)}</span>，<span class="c-down">${_pc(iD, S.wanIntD.tot)}</span></b>`;
     q('gb-abs-up-vol').textContent = `🔼 ${fBy(S.wanRawU)}`; q('gb-abs-down-vol').textContent = `🔽 ${fBy(S.wanRawD)}`;
     画总速率图(bd);
   }
@@ -688,9 +696,8 @@
       return;
     }
     $('#zo-st').textContent = S.cool ? `冷却中 · 轮次 ${S.tick}` : `终端 ${CONFIG.refreshInterval}s · 外网 ${CONFIG.refreshInterval * CONFIG.ponEvery}s · 轮次 ${S.tick}`;
-    const ago = k => { const a = (Date.now() - S.ok[k]) / 1000; return a < 90 ? Math.round(a) + 's前' : Math.round(a / 60) + 'min前'; };
-    const strip = [['pon', '外网'], ['topo', '终端'], ['lan', 'LAN口'], ['wlan', 'Wi-Fi口']].map(([k, n]) =>
-      S.err[k] ? `<span class="no" title="${esc(S.err[k])}">✗ ${n}：${esc(S.err[k])}</span>` : S.ok[k] ? `<span class="ok">✓ ${n} ${ago(k)}</span>` : `<span>… ${n}</span>`).join('');
+    const strip = _STRIP_K.map(([k, n]) =>
+      S.err[k] ? `<span class="no" title="${esc(S.err[k])}">✗ ${n}：${esc(S.err[k])}</span>` : S.ok[k] ? `<span class="ok">✓ ${n} ${_ago(k)}</span>` : `<span>… ${n}</span>`).join('');
     $('#zo-alert').innerHTML = (S.cool ? `<div class="alert">⏸ 光猫这一轮没有正常返回数据（见下方 ✗ 项），已立即收手，<span id="zo-cd"></span>秒后自动重试，期间不会再发任何请求。偶发一次不用管；如果每次都失败，通常是登录已过期，刷新页面重新登录即可。</div>` : '')
       + `<div class="strip">${strip}</div>`;
     bd.classList.toggle('stale', !!S.cool); // 冷却期间数据停留在最后一次成功采样，变灰提示
@@ -701,11 +708,7 @@
     $('#zo-nodes').innerHTML = S.nodes.length ? S.nodes.map(n => `<span class="chip">${esc(n.name)} · ${esc(n.ip)} · ${esc(n.mac)} · ${esc(n.role || '')}${n.link && n.link !== '0' ? ' · ' + esc(n.link) + 'M' : ''} · ${esc(n.ver || '')}</span>`).join('') : '<span class="mu">--</span>';
     renderDevs($('#zo-devs'), dv);
     // 端口
-    const prow = (label, key, info, store, extra) => {
-      const u = store[key + ':up'], d = store[key + ':dn']; if (!u || !d) return '';
-      return `<tr><td>${label}</td><td>${extra}</td><td class="up">${fBps(u.rate)}</td><td class="dn">${fBps(d.rate)}</td><td>${fVol(u.total)}</td><td>${fVol(d.total)}</td><td>${fBy(info.rxB)} / ${fBy(info.txB)}</td></tr>`;
-    };
-    const rows = S.lanInfo.map(p => prow(esc(p.name), p.name, p, S.lanP, `${esc(p.state)} ${esc(p.speed)}`)).join('') + S.wlanInfo.map(p => prow(`Wi-Fi ${端口频段(p)} (${esc(p.ssid)})`, p.name, p, S.wlanP, `信道 ${p.ch}`)).join('');
+    const rows = S.lanInfo.map(p => _prow(esc(p.name), p.name, p, S.lanP, `${esc(p.state)} ${esc(p.speed)}`)).join('') + S.wlanInfo.map(p => _prow(`Wi-Fi ${端口频段(p)} (${esc(p.ssid)})`, p.name, p, S.wlanP, `信道 ${p.ch}`)).join('');
     $('#zo-ports').innerHTML = rows ? `<table><tr><th>端口</th><th>状态</th><th>🔼 速率(30s)</th><th>🔽 速率(30s)</th><th>🔼 本次</th><th>🔽 本次</th><th>官方累计 收/发</th></tr>${rows}</table>` : '<span class="mu">采样中…（慢组首次约需数秒）</span>';
     // 其它设备
     const wl = new Set(dv.filter(d => d.online).map(d => d.mac));

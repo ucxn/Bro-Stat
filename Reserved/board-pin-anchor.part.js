@@ -1,5 +1,6 @@
 bd.innerHTML = layoutHtml;
-        const pinBtn = bd.querySelector('#gege-pin-btn');
+        bd._g = Object.create(null); for (const e of bd.querySelectorAll('[id]')) bd._g['#' + e.id] = e;
+        const pinBtn = bd._g['#gege-pin-btn'];
         if (pinBtn) {
             if (S.isPinned) {
                 bd.classList.add('geek-frozen-pane');

@@ -220,9 +220,9 @@ async function gWT() {
     } catch(e) {console.warn(e);}
     return null;
   }
-  const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
+  const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }, ESC_RX = /[&<>'"]/g, escFn = m => ESC_MAP[m];
   function escapeHTML(str) {
-    return str ? String(str).replace(/[&<>'"]/g, m => ESC_MAP[m]) : '';
+    return str ? String(str).replace(ESC_RX, escFn) : '';
   }
   const Phys = { p: Object.create(null), wU: undefined, wD: undefined, tU: 0, tD: 0, lT: undefined, _pM: null, _wID: null };
   let isF = !1, lCxt = null;
@@ -300,26 +300,24 @@ function fBy(bps) {
         try { hostList = JSON.parse(lCxt); lanValid = Array.isArray(hostList); }
         catch (e) { lanValid = !1; console.warn('[Huawei] HostInfo 响应无效，保持上次真值', e); }
       }
-      (lanValid ? hostList : []).forEach(d => {
+      if (lanValid) for (let i = 0; i < hostList.length; i++) {
+        const d = hostList[i];
         if (d.MACAddress) {
-          if (!d.Active) return; // 华为特性：防死设备
-          let m = nM(d.MACAddress),
+          if (!d.Active) continue; // 华为特性：防死设备
+          const m = nM(d.MACAddress),
             u = (+d.UpRate || 0) * 8000,
-            dn = (+d.DownRate || 0) * 8000,
-            uT = (+d.TxKBytes || 0) * 8000,
-            dT = (+d.RxKBytes || 0) * 8000;
-          let bN = d.ActualName || d.HostName || "未知设备";
+            dn = (+d.DownRate || 0) * 8000;
           let ifc = d.InterfaceType || "";
           if (ifc !== '5GHz' && ifc !== '2.4GHz' && ifc !== 'DC') ifc = d.Layer2Interface || ifc; 
 
           cI[m] = {
             upRate: u, dnRate: dn, iface: ifc, // [修复] 将计算好的 ifc 真正赋给字典
-            offUp: uT, offDn: dT, aRec: d.Active ? d.AccessRecord : null, name: bN, ip: d.IPAddress || "", // [优化] 不再盲目 new Date()
+            offUp: (+d.TxKBytes || 0) * 8000, offDn: (+d.RxKBytes || 0) * 8000, aRec: d.Active ? d.AccessRecord : null, name: d.ActualName || d.HostName || "未知设备", ip: d.IPAddress || "", // [优化] 不再盲目 new Date()
             rssi: d.rssi || 0, vendor: d.VendorClassID || "", rate: d.rate || 0
           };
           cSU += u; cSD += dn;
         }
-      });
+      }
       /* @BroTech-Reserved lan-state-head.part.js */
           cS.onS = cC.aRec ? Math.max(0, (Date.now() - new Date(cC.aRec.split('#')[0].replace(/-/g, '/')).getTime()) / 1000) : 0;
           
@@ -343,7 +341,7 @@ function doSettle(nowMs) {
     /* @BroTech-Reserved settle-export.part.js */
     GM_setValue('ha_snapshot', { timestamp: nowMs, global: {}, devices: {} }); S.snap = {}; S.cSnap = null;
         S.wTotUp = S.wTotDn = S.w2TotUp = S.w2TotDn = S.lTotUp = S.lTotDn = 0; S.lLT = performance.now(); // 内存原地清零
-    for (let k in S.cls) { let s = S.cls[k]; s.intUp = s.intDn = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
+    for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
   }
 
   /* @BroTech-Reserved stage-ratio.part.js */
@@ -369,11 +367,10 @@ function doSettle(nowMs) {
         );
       }
       /* @BroTech-Reserved speed-chart.part.js */
-      const getPortSvg = rate => {
-        const c = rate === 10 ? '#E7B05C' : rate === 100 ? '#5394CC' : rate === 1000 ? '#4CAF50' : '';
-        if (c) return `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(180 50 50)"><path d="M18 82V36Q18 32 22 32H28V24Q28 20 32 20H38V14Q38 10 42 10H58Q62 10 62 14V20H68Q72 20 72 24V32H78Q82 32 82 36V82Q82 86 78 86H22Q18 86 18 82Z" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><g stroke="${c}" stroke-width="3.2" stroke-linecap="round"><path d="M31 54V76"/><path d="M36.5 54V76"/><path d="M42 54V76"/><path d="M47.5 54V76"/><path d="M53 54V76"/><path d="M58.5 54V76"/><path d="M64 54V76"/><path d="M69.5 54V76"/></g></g></svg>`;
-        return `<svg viewBox="0 0 100 100" width="45" height="45"><rect x="15" y="15" width="70" height="65" rx="5" fill="#cfd8dc" stroke="#90a4ae" stroke-width="4"/><path d="M 25,25 L 75,25 L 75,60 L 60,60 L 60,75 L 40,75 L 40,60 L 25,60 Z" fill="#263238"/><g fill="#ffca28"><rect x="30" y="25" width="2.5" height="18"/><rect x="35" y="25" width="2.5" height="18"/><rect x="40" y="25" width="2.5" height="18"/><rect x="45" y="25" width="2.5" height="18"/><rect x="52.5" y="25" width="2.5" height="18"/><rect x="57.5" y="25" width="2.5" height="18"/><rect x="62.5" y="25" width="2.5" height="18"/><rect x="67.5" y="25" width="2.5" height="18"/></g><circle cx="21" cy="73" r="3.5" fill="#4caf50"/><circle cx="79" cy="73" r="3.5" fill="#ffb300"/></svg>`;
-      };
+      const _P_2500 = `<svg viewBox="0 0 100 100" width="45" height="45"><rect x="15" y="15" width="70" height="65" rx="5" fill="#cfd8dc" stroke="#90a4ae" stroke-width="4"/><path d="M 25,25 L 75,25 L 75,60 L 60,60 L 60,75 L 40,75 L 40,60 L 25,60 Z" fill="#263238"/><g fill="#ffca28"><rect x="30" y="25" width="2.5" height="18"/><rect x="35" y="25" width="2.5" height="18"/><rect x="40" y="25" width="2.5" height="18"/><rect x="45" y="25" width="2.5" height="18"/><rect x="52.5" y="25" width="2.5" height="18"/><rect x="57.5" y="25" width="2.5" height="18"/><rect x="62.5" y="25" width="2.5" height="18"/><rect x="67.5" y="25" width="2.5" height="18"/></g><circle cx="21" cy="73" r="3.5" fill="#4caf50"/><circle cx="79" cy="73" r="3.5" fill="#ffb300"/></svg>`,
+        _mkPS = c => `<svg viewBox="0 0 100 100" width="45" height="45" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(180 50 50)"><path d="M18 82V36Q18 32 22 32H28V24Q28 20 32 20H38V14Q38 10 42 10H58Q62 10 62 14V20H68Q72 20 72 24V32H78Q82 32 82 36V82Q82 86 78 86H22Q18 86 18 82Z" fill="${c}" fill-opacity=".10" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><g stroke="${c}" stroke-width="3.2" stroke-linecap="round"><path d="M31 54V76"/><path d="M36.5 54V76"/><path d="M42 54V76"/><path d="M47.5 54V76"/><path d="M53 54V76"/><path d="M58.5 54V76"/><path d="M64 54V76"/><path d="M69.5 54V76"/></g></g></svg>`,
+        _P_1000 = _mkPS('#4CAF50'), _P_100 = _mkPS('#5394CC'), _P_10 = _mkPS('#E7B05C');
+      const getPortSvg = rate => rate === 1000 ? _P_1000 : rate === 100 ? _P_100 : rate === 10 ? _P_10 : _P_2500;
       const getIconSvg = (r, isW, rate = 0) => {
         if (isW) return getPortSvg(+rate || 0);
         let c = r > -24 ? '#4caf50' : r > -35 ? '#9c27b0' : '#0059fa';
@@ -417,36 +414,37 @@ function doSettle(nowMs) {
       }
       let oDC = S.oDC; 
       if (bd.parentNode) {
-        let aW2U = S.hasW2 ? S.w2U : undefined,aW2D = S.hasW2 ? S.w2D : undefined,aW2TU = S.hasW2 ? S.w2TotUp : undefined,aW2TD = S.hasW2 ? S.w2TotDn : undefined;
-                bd.querySelector('#gb-wan-up-bytes').textContent = `🔼 ${fBy(wU + (aW2U||0))}`;
-        bd.querySelector('#gb-wan-down-bytes').textContent = `🔽 ${fBy(wD + (aW2D||0))}`;
-        bd.querySelector('#gb-wan-up-bps').textContent = `🔼 ${fB(wU)}`;
-        bd.querySelector('#gb-wan-down-bps').textContent = `🔽 ${fB(wD)}`;
-        bd.querySelector('#gb-lan-up-bytes').textContent = `🔼 ${fB(sU)}`;
-        bd.querySelector('#gb-lan-down-bytes').textContent = `🔽 ${fB(sD)}`;
-                bd.querySelector('#gb-lan-up-vol').textContent = `🔼 ${fV(LUp)}`;
-        bd.querySelector('#gb-lan-down-vol').textContent = `🔽 ${fV(LDn)}`;
-        bd.querySelector('#gb-wan-up-vol').textContent = `🔼 ${fV(S.wTotUp)}`;
-        bd.querySelector('#gb-wan-down-vol').textContent = `🔽 ${fV(S.wTotDn)}`;
-                bd.querySelector('#gb-int-up-vol').textContent = `🔼 ${fV(hpU)}`;
-        bd.querySelector('#gb-int-down-vol').textContent = `🔽 ${fV(hpD)}`;
-        bd.querySelector('#gb-abs-up-vol').textContent = `🔼 ${fV(abU)}`;
-        bd.querySelector('#gb-abs-down-vol').textContent = `🔽 ${fV(abD)}`;
-		bd.querySelector('#gb-perc-up').textContent = `🔼 ${((sU * 100) / (Math.max(Phys.wU || 0, wU || 0) || Infinity) || 0).toFixed(1)}%`;
-        bd.querySelector('#gb-perc-down').textContent = `🔽 ${((sD * 100) / (Math.max(Phys.wD || 0, wD || 0) || Infinity) || 0).toFixed(1)}%`;
-                let pb = bd.querySelector('#gb-pwan-bps-container'), pv = bd.querySelector('#gb-pwan-vol-container');
+        const g = bd._g ??= Object.create(null), setText = (id, text) => { const el = g[id]; if (el && el._t !== text) { el._t = text; _tN(el).nodeValue = text; } };
+        const aW2U = S.hasW2 ? S.w2U : undefined, aW2D = S.hasW2 ? S.w2D : undefined, aW2TU = S.hasW2 ? S.w2TotUp : undefined, aW2TD = S.hasW2 ? S.w2TotDn : undefined;
+        setText('#gb-wan-up-bytes', `🔼 ${fBy(wU + (aW2U || 0))}`);
+        setText('#gb-wan-down-bytes', `🔽 ${fBy(wD + (aW2D || 0))}`);
+        setText('#gb-wan-up-bps', `🔼 ${fB(wU)}`);
+        setText('#gb-wan-down-bps', `🔽 ${fB(wD)}`);
+        setText('#gb-lan-up-bytes', `🔼 ${fB(sU)}`);
+        setText('#gb-lan-down-bytes', `🔽 ${fB(sD)}`);
+        setText('#gb-lan-up-vol', `🔼 ${fV(LUp)}`);
+        setText('#gb-lan-down-vol', `🔽 ${fV(LDn)}`);
+        setText('#gb-wan-up-vol', `🔼 ${fV(S.wTotUp)}`);
+        setText('#gb-wan-down-vol', `🔽 ${fV(S.wTotDn)}`);
+        setText('#gb-int-up-vol', `🔼 ${fV(hpU)}`);
+        setText('#gb-int-down-vol', `🔽 ${fV(hpD)}`);
+        setText('#gb-abs-up-vol', `🔼 ${fV(abU)}`);
+        setText('#gb-abs-down-vol', `🔽 ${fV(abD)}`);
+        setText('#gb-perc-up', `🔼 ${((sU * 100) / (Math.max(Phys.wU || 0, wU || 0) || Infinity) || 0).toFixed(1)}%`);
+        setText('#gb-perc-down', `🔽 ${((sD * 100) / (Math.max(Phys.wD || 0, wD || 0) || Infinity) || 0).toFixed(1)}%`);
+        const pb = g['#gb-pwan-bps-container'], pv = g['#gb-pwan-vol-container'];
         if (aW2U !== undefined) {
-            if (pb) { pb.style.display = 'inline'; bd.querySelector('#gb-pwan-bps-up').textContent = '🔼 ' + fB(aW2U); bd.querySelector('#gb-pwan-bps-down').textContent = '🔽 ' + fB(aW2D); }
+            if (pb) { pb.style.display = 'inline'; setText('#gb-pwan-bps-up', '🔼 ' + fB(aW2U)); setText('#gb-pwan-bps-down', '🔽 ' + fB(aW2D)); }
             if (pv) { 
                 pv.style.display = 'flex'; 
-                bd.querySelector('#gb-pwan-tot-up').textContent = '🔼 ' + fV(aW2TU); 
-                bd.querySelector('#gb-pwan-tot-down').textContent = '🔽 ' + fV(aW2TD); 
-                if (bd.querySelector('#gb-pwan-zero-up')) {
-                    let isPhysTakeover = CONFIG.lanPortMode === 1 && !S.hasW2;
-                    bd.querySelector('#gb-pwan-zero-up').textContent = (isPhysTakeover && Phys.zEU) ? fSV(Phys.zEU) : '';
-                    bd.querySelector('#gb-pwan-zero-down').textContent = (isPhysTakeover && Phys.zED) ? fSV(Phys.zED) : '';
-                    bd.querySelector('#gb-pwan-zero-up-cnt').textContent = (isPhysTakeover && Phys.zEUC) ? Phys.zEUC : 0;
-                    bd.querySelector('#gb-pwan-zero-down-cnt').textContent = (isPhysTakeover && Phys.zEDC) ? Phys.zEDC : 0;
+                setText('#gb-pwan-tot-up', '🔼 ' + fV(aW2TU)); 
+                setText('#gb-pwan-tot-down', '🔽 ' + fV(aW2TD)); 
+                if (g['#gb-pwan-zero-up']) {
+                    const isPhysTakeover = CONFIG.lanPortMode === 1 && !S.hasW2;
+                    setText('#gb-pwan-zero-up', (isPhysTakeover && Phys.zEU) ? fSV(Phys.zEU) : '');
+                    setText('#gb-pwan-zero-down', (isPhysTakeover && Phys.zED) ? fSV(Phys.zED) : '');
+                    setText('#gb-pwan-zero-up-cnt', (isPhysTakeover && Phys.zEUC) ? Phys.zEUC : 0);
+                    setText('#gb-pwan-zero-down-cnt', (isPhysTakeover && Phys.zEDC) ? Phys.zEDC : 0);
                 }
             }
         } else if (CONFIG.lanPortMode !== 1 || Phys.wU === undefined) {
@@ -465,8 +463,7 @@ function doSettle(nowMs) {
 
         let hqU = Math.max(0, (cS.lU || 0) - (cS.uB || 0));
         let hqD = Math.max(0, (cS.lD || 0) - (cS.dB || 0));
-                let tN = cache.timeNode ??= it.querySelector('.gege-online-time');
-        if (tN && cS.onS > 0) tN.textContent = `在线：${fOT(cS.onS)}`;
+        if ((cache.timeNode ??= it.querySelector('.gege-online-time')) && cS.onS > 0) _tN(cache.timeNode).nodeValue = `在线：${fOT(cS.onS)}`;
         
         const dI = cache.devIntro ??= it.querySelector('.dev-intro');
         let rN = dI && (cache.rssiNode ??= dI.querySelector('.gege-rssi'));
@@ -486,8 +483,8 @@ function doSettle(nowMs) {
     try {
       let h2 = [], h52 = [], h58 = [], hW = [];
       let isStd = lCxt && lCxt.includes('5GHz');
-      for (let m in cI) {
-        let d = cI[m], tS = fOT(d.onSec), ifc = d.iface;
+      for (const m in cI) {
+        const d = cI[m], tS = fOT(d.onSec), ifc = d.iface;
         let htm = `<div class="col-md-12 col-xs-12 config-item gege-list-item" data-gege-mac="${m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; min-width: 50px; margin-right: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;"><div style="display: flex; justify-content: space-between; align-items: baseline; width: 95%;"><div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; margin-right: 8px;">${escapeHTML(d.name)}</div><div class="gege-rssi" style="font-size: 12px; font-weight: bold; color: #666; font-family: Consolas; white-space: nowrap; flex-shrink: 0;"></div></div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${tS?'在线：'+tS:''}</div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(d.ip)}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`;
         if (isStd) {
           if (ifc === '5GHz') h52.push(htm);
@@ -716,12 +713,12 @@ async function eBET(fW = !0) {
     let ol = document.getElementById('gege-global-overlay');
     if (ol && ol.style.display === 'block') window.gegeForceUIRedraw = !0;
   }
+  const _KA_P = ["/html/index.html#/internet", "/html/index.html#/more/firewall"];
   const tKA = () => {
-    let i = document.createElement('iframe');
+    const i = document.createElement('iframe');
     i.id = 'gege-keepalive-iframe';
     i.style.display = 'none';
-    const p = ["/html/index.html#/internet", "/html/index.html#/more/firewall"];
-    i.src = `${window.location.origin}${p[(Math.random() * p.length) | 0]}`;
+    i.src = `${window.location.origin}${_KA_P[(Math.random() * _KA_P.length) | 0]}`;
         let z = document.getElementById('gege-keepalive-iframe');
     if (z) z.remove();
     document.body.appendChild(i);

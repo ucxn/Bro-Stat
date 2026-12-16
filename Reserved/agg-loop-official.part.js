@@ -8,12 +8,12 @@ let tOD = 0,
       curHpU = 0,
       curHpD = 0,
       tot_cU = 0;
-    for (let k in S.cls) {
-      let s = S.cls[k], cC = cI[k];
-                  let cU = Math.max(0, (s.lU || 0) - (s.uB || 0));
-      let cD = Math.max(0, (s.lD || 0) - (s.dB || 0));
-      let sessU = Math.max(0, (s.lU || 0) - (s.oU || 0));
-      let sessD = Math.max(0, (s.lD || 0) - (s.oD || 0));
+    for (const k in S.cls) {
+      const s = S.cls[k], cC = cI[k];
+      const cU = Math.max(0, (s.lU || 0) - (s.uB || 0));
+      const cD = Math.max(0, (s.lD || 0) - (s.dB || 0));
+      const sessU = Math.max(0, (s.lU || 0) - (s.oU || 0));
+      const sessD = Math.max(0, (s.lD || 0) - (s.oD || 0));
       tot_cU += cU;
       hpU += (CONFIG.readSaveData === 2 ? cU : sessU);
       hpD += (CONFIG.readSaveData === 2 ? cD : sessD);

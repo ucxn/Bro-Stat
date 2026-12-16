@@ -1,14 +1,17 @@
-S.cSnap = {
-      timestamp: Date.now(),
-      global: {
-        wan_up: S.wTotUp, wan_down: S.wTotDn,
-        lan_integral_up: LUp, lan_integral_down: LDn,
-        lan_high_up: hpU, lan_high_down: hpD,
-        lan_off_up: abU, lan_off_down: abD
-      },
-      devices: Object.keys(S.cls).reduce((acc, k) => {
-        let s = S.cls[k], cC = cI[k];
-        acc[k] = {
+if (S.rTick === 1 || !S.cSnap) {
+      S.cSnap = {
+        timestamp: Date.now(),
+        global: {
+          wan_up: S.wTotUp, wan_down: S.wTotDn,
+          lan_integral_up: LUp, lan_integral_down: LDn,
+          lan_high_up: hpU, lan_high_down: hpD,
+          lan_off_up: abU, lan_off_down: abD
+        },
+        devices: {}
+      };
+      for (const k in S.cls) {
+        const s = S.cls[k], cC = cI[k];
+        S.cSnap.devices[k] = {
           up: Math.max(0, (s.lU || 0) - (s.uB || 0)),
           down: Math.max(0, (s.lD || 0) - (s.dB || 0)),
           integral_up: s.intUp || 0, integral_down: s.intDn || 0,
@@ -16,14 +19,13 @@ S.cSnap = {
           name: cC?.name || s.name || k, ip: s.ip,
           raw_up: cC?.offUp || 0, raw_down: cC?.offDn || 0
         };
-        return acc;
-      }, {})
-    };
+      }
+    }
     if (typeof GM_setValue !== 'undefined' && S.rTick === 1) {
       S.haTick = (S.haTick + 1) & 31;   
       if (S.haTick === 1) {
         try { GM_setValue('ha_snapshot', S.cSnap); } catch(e) {console.warn(e);}}
-     let nowMs = Date.now();
+     const nowMs = Date.now();
           if (nowMs >= S.Force_MS && !S._RST) {
             doSettle(nowMs);
           } else if (nowMs >= S.Warn_MS && !document.getElementById('gb-w-bnr')) {

@@ -11,18 +11,17 @@ if (bd.querySelector('#gb-ratio-display')) {
             const inv_LDn = LDn > 0 ? 100 / LDn : 0;
       const inv_sU = sU > 0 ? 100 / sU : 0;
       const inv_sD = sD > 0 ? 100 / sD : 0;
-      for (let m in cI) {
-        let it = oDC[m];
+      for (const m in cI) {
+        const it = oDC[m];
         if (!it) continue;
         const cC = cI[m] || { upRate: 0, dnRate: 0, iface: "" },
-              cS = S.cls[m] || { intUp: 0, intDn: 0, onS: 0 };
-        let cache = it._gege || (it._gege = {});
-        const hqU = cS.intUp || 0;
-        const hqD = cS.intDn || 0;
-        const tN = cache.timeNode ??= it.querySelector('.gege-online-time');
-        if (tN && cS.onS > 0) tN.textContent = `在线：${fOT(cS.onS)}`;
-        const dI = cache.devIntro ??= it.querySelector('.dev-intro');
-        const inf = cache.info ??= it.querySelector('.info');
+              cS = S.cls[m] || { intUp: 0, intDn: 0, onS: 0 },
+              cache = it._gege ??= {},
+              hqU = cS.intUp || 0,
+              hqD = cS.intDn || 0;
+        if (cS.onS > 0 && (cache.timeNode ??= it.querySelector('.gege-online-time'))) cache.timeNode.textContent = `在线：${fOT(cS.onS)}`;
+        const dI = cache.devIntro ??= it.querySelector('.dev-intro'),
+              inf = cache.info ??= it.querySelector('.info');
         /* @BroTech-Reserved device-card-integral.part.js */
           let clU = (S.aWu * 0.1) || 0; if (clU < 512000) clU = 512000;
           let clD = (S.aWd * 0.125) || 0;
