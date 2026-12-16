@@ -522,8 +522,8 @@ for (const b of standardBrands) {
   vm.runInNewContext(injectHook(raw, '{ S, esc, kvRows, render }'), ctx, { filename: 'ZTE-ONU-E8-CMCC1.user.js' });
   const hk = ctx.__smoke;
   if (hk.esc('a<b>&"c\'') !== 'a&lt;b&gt;&amp;&quot;c&#39;') throw new Error('CMCC1 esc broken');
-  const kvs = hk.kvRows('<tr><td class="tdleft">状态</td><td class="tdright"><b>已连接</b></td></tr>');
-  if (kvs[0]?.[0] !== '状态' || kvs[0]?.[1] !== '已连接') throw new Error('CMCC1 kvRows broken');
+  const kvs = hk.kvRows('<tr><td class="tdleft">状态</td><td class="tdright"><b>已连接</b></td></tr><tr><td class="tdleft">x</td><td class="tdright"><scr<script>ipt>ok</td></tr>');
+  if (kvs[0]?.[0] !== '状态' || kvs[0]?.[1] !== '已连接' || kvs[1]?.[1].includes('<script')) throw new Error('CMCC1 kvRows broken');
   document.getElementById('bro-ont-ov').style.display = 'flex';
   hk.S.tick = 5; hk.S.wanName = 'Internet'; hk.S.wanUp = 500000; hk.S.wanDn = 2400000;
   hk.S.devs.set('02:00:00:00:00:41', { mac: '02:00:00:00:00:41', name: 'Device-ONT-1', ip: '192.168.1.2', band: '5G', iface: '5G', online: true, rssi: -50, up: 100000, dn: 800000, rawUp: 1e7, rawDn: 8e7, iu: { tot: 5e6 }, id: { tot: 4e7 }, hU: new Float64Array(64), hD: new Float64Array(64), hIdx: 0 });

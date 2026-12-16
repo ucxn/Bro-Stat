@@ -2,7 +2,7 @@
 // @name            中兴光猫增强 ZTE-Stat-ONT
 // @name:en         ONT-Stat-ZTE
 // @namespace       ucxn
-// @version         6.1.0
+// @version         6.1.1
 // @description     适用于中兴光猫（E8 / gch 老式界面）的网速与流量增强：外网速率由 PON 口累计字节求导，无线终端逐设备实时速率与积分，LAN口 / Wi-Fi 口流量对比。不知道是否支持电信光猫。
 // @description:en  Speed and traffic enhancement for ZTE ONU/ONT gateways (legacy E8/gch UI): WAN speed differentiated from PON byte counters, per-terminal Wi-Fi rate integration, LAN / Wi-Fi port traffic comparison.
 // @copyright       哥哥科技. All Rights Reserved. 使用必要条件之一：不得删除源码、用户界面、文本中的任何“哥哥”；传播官方链接不限；除安装自用外任何使用传输均需查看许可证。
@@ -105,7 +105,19 @@
     return { t: gbk.decode(buf), n };
   }
   const MEAN_RX = /Transfer_meaning\('([^']*)','((?:[^'\\]|\\.)*)'\)/g;
-  const KV_RX = /<td[^>]*class="tdleft"[^>]*>([\s\S]*?)<\/td>\s*<td[^>]*class="tdright"[^>]*>([\s\S]*?)<\/td>/g, TAG_RX = /<[^>]*>/g;
+  const KV_RX = /<td[^>]*class="tdleft"[^>]*>([\s\S]*?)<\/td>\s*<td[^>]*class="tdright"[^>]*>([\s\S]*?)<\/td>/g;
+  function stripTags(s) {
+    let i = s.indexOf('<');
+    if (i < 0) return s.trim();
+    let out = s.slice(0, i);
+    while (i >= 0) {
+      const j = s.indexOf('>', i + 1);
+      if (j < 0) break;
+      i = s.indexOf('<', j + 1);
+      out += i < 0 ? s.slice(j + 1) : s.slice(j + 1, i);
+    }
+    return out.trim();
+  }
   function meaning(t) {
     const d = {}; let m; MEAN_RX.lastIndex = 0;
     while ((m = MEAN_RX.exec(t))) d[m[1]] = unesc(m[2]);
@@ -113,7 +125,7 @@
   }
   function kvRows(t) {
     const out = []; let m; KV_RX.lastIndex = 0;
-    while ((m = KV_RX.exec(t))) out.push([m[1].replace(TAG_RX, '').trim(), m[2].replace(TAG_RX, '').trim()]);
+    while ((m = KV_RX.exec(t))) out.push([stripTags(m[1]), stripTags(m[2])]);
     return out;
   }
   const slashBytes = v => +String(v).split('/')[1];
