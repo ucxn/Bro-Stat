@@ -4,7 +4,7 @@
     {
       "label": "▶ 拼装+V8校验",
       "type": "shell",
-      "command": "python .github/scripts/publish.py && node .vscode/check.js",
+      "command": "python .github/scripts/publish.py && node .vscode/check.js && node .vscode/smoke_test.mjs",
       "group": {
         "kind": "build",
         "isDefault": true

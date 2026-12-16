@@ -18,6 +18,8 @@
 
 文档介绍和思路参见[个人主页](https://github.com/UCXN/BroTech)，强烈建议阅读架构设计；当然我更欢迎直接审计源码，通常比看简介能感受到的惊喜多得多；这不是一个简单的 UI增强 插件，更是一套完整的针对混沌离散数据源的处理算法，颇具极客精神。
 
+> **工程构建与自动化测试**：仓库内置模块化拼装器（[publish.py](.github/scripts/publish.py)）、V8 语法与 `oxlint` 静态作用域校验（[check.js](.vscode/check.js)）、热路径扫描器（[hunt_wasteful_vars.mjs](.vscode/hunt_wasteful_vars.mjs)）以及覆盖全部 8 份脚本的离线 DOM 运行态冒烟测试（[smoke_test.mjs](.vscode/smoke_test.mjs)）。本地修改源码后可执行 `python .github/scripts/publish.py && node .vscode/check.js && node .vscode/smoke_test.mjs` 一键拼装并完成全套回归测试。
+
 我致力于改善各大品牌硬路由原生 Web 后台体验的浏览器扩展组件。目前通用版主要适配并优化 **TP-Link（普联）、小米（MiWiFi）、华硕 (ASUS/ROG)、腾达（Tenda）、华为**（或许还有HONOR）**、H3C定制型号、中兴（ZTE）、锐捷** 等常见品牌的路由器后台，是一款 哥哥科技 开发的一套网络数据遥测与多端转发解决方案。
 
 全屋智能家居平台联动接入插件：Home Assistant 极客集成、UI增强，硬路由+NPU 最佳伴侣、无需刷机，支持广泛！设备列表平铺化，大屏可视化一点通，你所要的，都在这里，无需频繁切换页面…

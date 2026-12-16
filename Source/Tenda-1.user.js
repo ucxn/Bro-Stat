@@ -204,7 +204,7 @@ let _saved = null;
     lt: 0, wInstUp: 0, wInstDn: 0, wLT: 0,
     wTotUp: _saved?.global?.wan_up || 0,
     wTotDn: _saved?.global?.wan_down || 0,
-    cls: {}, isPinned: !0, pI: null, _lastPI: null,
+    cls: {}, isPinned: !0, pI: null,
     is5G_149: !1, RSSI频率修正: undefined,
     Warn_MS: 0, Force_MS: 0, _RST: !1,
     aWu: 0, aWd: 0, lwTU: 0, lwTD: 0, cSnap: null,
@@ -466,8 +466,8 @@ async function rSD(wantWan = !0, wantLan = !0) {
         setText('#gb-lan-down-vol', `🔽 ${fV(LDn)}`);
         setText('#gb-wan-up-vol', `🔼 ${fV(S.wTotUp)}`);
         setText('#gb-wan-down-vol', `🔽 ${fV(S.wTotDn)}`);
-        if (S.pI?.ports?.length && S.pI !== S._lastPI) {
-          S._lastPI = S.pI;
+        if (S.pI?.ports?.length && bd._lastPI !== S.pI) {
+          bd._lastPI = S.pI;
           bd._g['#gb-phys-row'].style.display = 'flex';
           let h = '';
           for (let i = 0; i < S.pI.ports.length; i++) h += `<span style="margin-right:14px;color:${S.pI.ports[i].connected?'#333':'#999'};">${S.pI.ports[i].name==='wan'?'WAN':S.pI.ports[i].name==='lan'?'LAN '+i:S.pI.ports[i].name.toUpperCase()+' '+(i+1)}：${S.pI.ports[i].connected?(S.pI.ports[i].portSpeedType===2?'2.5GE':'GE'):'未连接'}</span>`;

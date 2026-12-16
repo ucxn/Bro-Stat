@@ -17,4 +17,4 @@
       }
     }
             if (bd.parentNode) {
-        const setText = (id, text) => { const el = (bd._g ??= Object.create(null))[id] ??= bd.querySelector(id); if (el && el._t !== text) { el._t = text; _tN(el).nodeValue = text; } };
+        const g = bd._g, setText = (id, text) => { const el = g[id]; if (el && el._t !== text) { el._t = text; _tN(el).nodeValue = text; } };

@@ -702,7 +702,7 @@ function 记总速率图(u, d) {
       }
     }
             if (bd.parentNode) {
-        const setText = (id, text) => { const el = (bd._g ??= Object.create(null))[id] ??= bd.querySelector(id); if (el && el._t !== text) { el._t = text; _tN(el).nodeValue = text; } };
+        const g = bd._g, setText = (id, text) => { const el = g[id]; if (el && el._t !== text) { el._t = text; _tN(el).nodeValue = text; } };
         let aW2U = S.hasW2 ? S.w2U : undefined, aW2D = S.hasW2 ? S.w2D : undefined, aW2TU = S.hasW2 ? S.w2TotUp : undefined, aW2TD = S.hasW2 ? S.w2TotDn : undefined;
         setText('#gb-wan-up-bytes', `🔼 ${fBy(wU + (aW2U||0))}`);
         setText('#gb-wan-down-bytes', `🔽 ${fBy(wD + (aW2D||0))}`);
@@ -786,23 +786,27 @@ function 记总速率图(u, d) {
             }
             if (cache.zK !== ((cS.zUC || 0) + (cS.zDC || 0) < 6 ? 0 : (cS.zUC || 0) + (cS.zDC || 0))) { cache.zK = (cS.zUC || 0) + (cS.zDC || 0) < 6 ? 0 : (cS.zUC || 0) + (cS.zDC || 0); _tN(cache.zBadge).nodeValue = cache.zK < 6 ? "" : `[0估] ${!cS.zEU ? '' : fSV(cS.zEU)}，${!cS.zED ? '' : fSV(cS.zED)}｜${cS.zUC || 0},${cS.zDC || 0}`; }
           }
-          if (!(cache.upBox ??= inf.querySelector('.gege-up-box')) || cache.upBox.querySelector('.t-row')) {
-            if (cache.upBox) cache.upBox.remove();
-            dI.querySelector('.gege-up-box')?.remove();
-            cache.upBox = document.createElement('div'); cache.upBox.className = 'gege-up-box';
-            cache.upBox.style.cssText = 'display:flex; align-items:center; width:95%; margin-top:0px; margin-bottom:2px;';
-            cache.upBox.innerHTML = `<span class="v-vol" style="display:none;"></span><div class="zte-thin-bar" style="flex:1; margin:0;"><div class="zte-thin-bar-inner up"></div></div><span class="v-pct c-up" style="font-size:11.5px; font-weight:bold; font-family:system-ui, sans-serif; width:40px; text-align:right;"></span>`;
-            inf.appendChild(cache.upBox);
+          if (!cache.upBox) {
+            if (!(cache.upBox = inf.querySelector('.gege-up-box')) || cache.upBox.querySelector('.t-row')) {
+              if (cache.upBox) cache.upBox.remove();
+              dI.querySelector('.gege-up-box')?.remove();
+              cache.upBox = document.createElement('div'); cache.upBox.className = 'gege-up-box';
+              cache.upBox.style.cssText = 'display:flex; align-items:center; width:95%; margin-top:0px; margin-bottom:2px;';
+              cache.upBox.innerHTML = `<span class="v-vol" style="display:none;"></span><div class="zte-thin-bar" style="flex:1; margin:0;"><div class="zte-thin-bar-inner up"></div></div><span class="v-pct c-up" style="font-size:11.5px; font-weight:bold; font-family:system-ui, sans-serif; width:40px; text-align:right;"></span>`;
+              inf.appendChild(cache.upBox);
+            }
           }
           if (cache.vIU !== cS.intUp) { cache.vIU = cS.intUp; (cache.upVol ??= _tN(cache.upBox.querySelector('.v-vol'))).nodeValue = fV(cS.intUp); }
           if (cache.kU !== ((hqU * inv_boardUp * 10 + .5) | 0)) { cache.kU = (hqU * inv_boardUp * 10 + .5) | 0; (cache.upPct ??= _tN(cache.upBox.querySelector('.v-pct'))).nodeValue = `${(cache.kU / 10) | 0}.${cache.kU % 10}%`; (cache.upBar ??= cache.upBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${hqU * inv_boardUp > 100 ? 1 : hqU * inv_boardUp * 0.01})`; }
 
-          if (!(cache.dBox ??= inf.querySelector('.gege-down-box')) || cache.dBox.querySelector('.t-row')) {
-            if (cache.dBox) cache.dBox.remove();
-            cache.dBox = document.createElement('div'); cache.dBox.className = 'gege-down-box';
-            cache.dBox.style.cssText = 'display:flex; align-items:center; width:95%; margin-top:6px; margin-bottom:2px;';
-            cache.dBox.innerHTML = `<span class="v-vol" style="display:none;"></span><div class="zte-thin-bar" style="flex:1; margin:0;"><div class="zte-thin-bar-inner down"></div></div><span class="v-pct c-down" style="font-size:11.5px; font-weight:bold; font-family:system-ui, sans-serif; width:40px; text-align:right;"></span>`;
-            inf.appendChild(cache.dBox);
+          if (!cache.dBox) {
+            if (!(cache.dBox = inf.querySelector('.gege-down-box')) || cache.dBox.querySelector('.t-row')) {
+              if (cache.dBox) cache.dBox.remove();
+              cache.dBox = document.createElement('div'); cache.dBox.className = 'gege-down-box';
+              cache.dBox.style.cssText = 'display:flex; align-items:center; width:95%; margin-top:6px; margin-bottom:2px;';
+              cache.dBox.innerHTML = `<span class="v-vol" style="display:none;"></span><div class="zte-thin-bar" style="flex:1; margin:0;"><div class="zte-thin-bar-inner down"></div></div><span class="v-pct c-down" style="font-size:11.5px; font-weight:bold; font-family:system-ui, sans-serif; width:40px; text-align:right;"></span>`;
+              inf.appendChild(cache.dBox);
+            }
           }
           if (cache.vID !== cS.intDn) { cache.vID = cS.intDn; (cache.dBoxVol ??= _tN(cache.dBox.querySelector('.v-vol'))).nodeValue = fV(cS.intDn); }
           if (cache.kD !== ((cS.intDn * inv_LDn * 10 + .5) | 0)) { cache.kD = (cS.intDn * inv_LDn * 10 + .5) | 0; (cache.dBoxPct ??= _tN(cache.dBox.querySelector('.v-pct'))).nodeValue = `${(cache.kD / 10) | 0}.${cache.kD % 10}%`; (cache.dBoxBar ??= cache.dBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${cS.intDn * inv_LDn > 100 ? 1 : cS.intDn * inv_LDn * 0.01})`; }
