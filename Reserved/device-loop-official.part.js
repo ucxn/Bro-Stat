@@ -1,11 +1,11 @@
-if (bd.querySelector('#gb-ratio-display')) {
-          bd.querySelector('#gb-cur-up-vol').textContent = `🔼 ${fV(curHpU)}`;
-          bd.querySelector('#gb-cur-down-vol').textContent = `🔽 ${fV(curHpD)}`;
-          if (bd.querySelector('#gb-wan-zero-up')) {
-              bd.querySelector('#gb-wan-zero-up').textContent = !S.wZEU ? '' : fSV(S.wZEU);
-              bd.querySelector('#gb-wan-zero-down').textContent = !S.wZED ? '' : fSV(S.wZED);
-              bd.querySelector('#gb-wan-zero-up-cnt').textContent = S.wZEUC || 0;
-              bd.querySelector('#gb-wan-zero-down-cnt').textContent = S.wZEDC || 0;
+if (g['#gb-ratio-display']) {
+          setText('#gb-cur-up-vol', `🔼 ${fV(curHpU)}`);
+          setText('#gb-cur-down-vol', `🔽 ${fV(curHpD)}`);
+          if (g['#gb-wan-zero-up']) {
+              setText('#gb-wan-zero-up', !S.wZEU ? '' : fSV(S.wZEU));
+              setText('#gb-wan-zero-down', !S.wZED ? '' : fSV(S.wZED));
+              setText('#gb-wan-zero-up-cnt', S.wZEUC || 0);
+              setText('#gb-wan-zero-down-cnt', S.wZEDC || 0);
           }
         }
       }

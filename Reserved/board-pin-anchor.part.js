@@ -25,3 +25,8 @@ bd.innerHTML = layoutHtml;
       const mn = document.querySelector('.el-table') || document.querySelector('.config-item')?.closest('div') || document.querySelector('.main-content');
       if (mn && bd.parentNode !== mn.parentNode) mn.parentNode.insertBefore(bd, mn);
     }
+    if (S._gb !== undefined) {
+      bd.classList.remove('gb-in', 'gb-out', 'gb-f0', 'gb-f1');
+      if (S._gb) bd.classList.add(S._gb > 0 ? 'gb-in' : 'gb-out', (bd._f = !bd._f) ? 'gb-f0' : 'gb-f1');
+      S._gb = undefined;
+    }

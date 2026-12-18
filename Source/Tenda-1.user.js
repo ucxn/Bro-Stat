@@ -374,7 +374,7 @@ async function rSD(wantWan = !0, wantLan = !0) {
   /* @BroTech-Reserved csv-settle-head.part.js */
     GM_setValue('ha_snapshot', { timestamp: nowMs, global: {}, devices: {} }); _saved = null; S.cSnap = null;
     S.wTotUp = S.wTotDn  = S.lwTU = S.lwTD = 0; // 内存原地清零
-    for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = 0; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
+    for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = s.zEU = s.zED = s.zUC = s.zDC = 0; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
   }
 
 /* @BroTech-Reserved spark-text.part.js */
@@ -489,15 +489,16 @@ async function rSD(wantWan = !0, wantLan = !0) {
   }
   async function bVD(ol, cI) {
     try {
-      let h2 = [], h5 = [], h6 = [], hW = [];
+      let h2 = [], h5 = [], h6 = [], hW = [], join = 0;
       for (const m in cI) {
         const d = cI[m], tS = fOT(d.onSec), ifc = d.iface;
-        let htm = `<div class="col-md-12 col-xs-12 config-item gege-list-item" data-gege-mac="${m}"><div class="config-item-box" style="display:flex;align-items:stretch;"><div class="col-md-5 col-xs-7 logo" style="width:33%;display:flex;flex-direction:row;align-items:center;"><div class="dev-logo" style="width:50px;height:50px;min-width:50px;margin-right:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;"></div><div class="dev-intro" style="flex:1;display:flex;flex-direction:column;justify-content:flex-start;min-height:50px;"><div style="display:flex;justify-content:space-between;align-items:baseline;width:95%;"><div class="dev-name" style="font-weight:bold;color:#333;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;margin-right:8px;">${escapeHTML(d.name)}</div><div class="gege-rssi" style="font-size:12px;font-weight:bold;color:#666;font-family:Consolas;white-space:nowrap;flex-shrink:0;"></div></div><div class="gege-online-time" style="color:#999;font-size:12px;font-family:system-ui,sans-serif;margin-top:4px;">${tS?'在线：'+tS:''}</div></div></div><div class="col-md-4 col-xs-5 info" style="width:27%;display:flex;flex-direction:column;padding:0 10px;border-right:1px solid #eee;"><div class="dev-ip" style="color:#666;font-family:system-ui,sans-serif;">${escapeHTML(d.ip)}</div><div class="dev-number grey" style="color:#999;font-size:12px;font-family:system-ui,sans-serif;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width:40%;display:flex;flex-direction:column;justify-content:center;padding:0 10px;"></div></div></div>`;
+        let htm = `<div class="col-md-12 col-xs-12 config-item gege-list-item${window.gegeRenderedMacs.size && !window.gegeRenderedMacs.has(m) ? (++join, ' gege-dev-new') : ''}" data-gege-mac="${m}"><div class="config-item-box" style="display:flex;align-items:stretch;"><div class="col-md-5 col-xs-7 logo" style="width:33%;display:flex;flex-direction:row;align-items:center;"><div class="dev-logo" style="width:50px;height:50px;min-width:50px;margin-right:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;"></div><div class="dev-intro" style="flex:1;display:flex;flex-direction:column;justify-content:flex-start;min-height:50px;"><div style="display:flex;justify-content:space-between;align-items:baseline;width:95%;"><div class="dev-name" style="font-weight:bold;color:#333;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;margin-right:8px;">${escapeHTML(d.name)}</div><div class="gege-rssi" style="font-size:12px;font-weight:bold;color:#666;font-family:Consolas;white-space:nowrap;flex-shrink:0;"></div></div><div class="gege-online-time" style="color:#999;font-size:12px;font-family:system-ui,sans-serif;margin-top:4px;">${tS?'在线：'+tS:''}</div></div></div><div class="col-md-4 col-xs-5 info" style="width:27%;display:flex;flex-direction:column;padding:0 10px;border-right:1px solid #eee;"><div class="dev-ip" style="color:#666;font-family:system-ui,sans-serif;">${escapeHTML(d.ip)}</div><div class="dev-number grey" style="color:#999;font-size:12px;font-family:system-ui,sans-serif;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width:40%;display:flex;flex-direction:column;justify-content:center;padding:0 10px;"></div></div></div>`;
         if (ifc === '2.4G') h2.push(htm);
         else if (ifc === '5G') h5.push(htm);
         else if (ifc === '6G') h6.push(htm);
         else hW.push(htm);
       }
+      S._gb = !window.gegeRenderedMacs.size ? 0 : join ? 1 : (h2.length + h5.length + h6.length + hW.length < window.gegeRenderedMacs.size ? -1 : 0);
       requestAnimationFrame(() => {
         ol.innerHTML = `<div style="padding:20px;width:96%;margin:0 auto;min-height:100%;"><div id="gege-board-anchor"></div><div id="config-list" class="config-list gege-list-container"><div class="gege-section"><div class="config-title">有线设备</div>${hW.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（${S.is5G_149?'5.8GHz':'5.2GHz'}）</div>${h5.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div>${h6.length?`<div class="gege-section"><div class="config-title">无线设备（6GHz）</div>${h6.join('')}</div>`:''}<div class="gege-section"><div class="config-title">无线设备（2.4GHz）</div>${h2.join('')||'<div class="gege-empty-state">没有连接设备</div>'}
         </div><div style="margin-top: 25px; padding-top: 15px; border-top: 1px dashed #eee; text-align: center; font-family: Consolas, 'Microsoft YaHei', sans-serif;"><div style="font-size: 11.5px; color: #777; font-style: italic; margin-bottom: 8px;">“在一个文明社会，干净的、不被监视与吸血的网络，是我们每个人的基本权利。”　<a href="https://github.com/ucxn/Bro-Stat/blob/main/.github/Install.md#安卓客户端" target="_blank" rel="noopener" style="color: #e53935; font-style: normal; text-decoration: underline;">点击下载 APP</a></div><div style="font-size: 10.5px; color: #999; line-height: 1.3; margin-bottom: 8px;">本交互式程序属于“哥哥软件”系列；需持续遵守署名条款方可获得使用权，二开或发行请参阅许可证；按“原样且免费”提供，不对其适用性、稳定性、精密度或任何商业场景合规性作担保；个人分享请直接转载官方链接。<br>基于本程序的任何修改、使用任意部分代码、再发布或相关衍生版本的合法性的前置条件是：在提供最终用户界面时，均应显著、实质保留所有“哥哥科技”与法律声明，不得删除、隐藏或降低其可见性。<a href="https://github.com/ucxn/Bro-Stat/blob/main/License.md" target="_blank" style="color: #777; text-decoration: underline;">查看许可证/分享</a>
@@ -532,7 +533,7 @@ async function rSD(wantWan = !0, wantLan = !0) {
     let tS = fS !== null ? fS : !(o && o.style.display === 'block');
     
     if (!tS) {
-      if (o) o.style.display = 'none';
+      if (o) { o.style.display = 'none'; o.querySelector('#zte-geek-board')?.classList.remove('gb-in', 'gb-out', 'gb-f0', 'gb-f1'); for (const el of o.querySelectorAll('.gege-dev-new')) el.classList.remove('gege-dev-new'); }
       return;
     }
 

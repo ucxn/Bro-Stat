@@ -433,15 +433,15 @@ async function rSD() {
               let dU = cC.offUp - cS.lU, dD = cC.offDn - cS.lD;
               if (dU < 0 || dD < 0) {
                 if (dU < 0) { cS.uB += dU; cS.dpU = cS.lU; cS.oU += dU; }
-                if (dD < 0) { cS.dB += dD; cS.dpD = cS.lD; }
+                if (dD < 0) { cS.dB += dD; cS.dpD = cS.lD; cS.oD += dD; }
                 cS.aR = 3;
               } else if (cS.aR === 3) {
                 if (dU > 0 || dD > 0) {
                   if ((cS.dpD && dD >= cS.dpD) || (cS.dpU && dU >= cS.dpU)) {
                     if ((dU < cS.dpU * 2 || dU < cS.dpU + 1e8 * CONFIG.lanRefreshInterval) && (dD < cS.dpD * 2 || dD < cS.dpD + 1e9 * CONFIG.lanRefreshInterval)) {
-                      cS.uB += cS.dpU; cS.dB += cS.dpD; cS.oU += cS.dpU;
+                      cS.uB += cS.dpU; cS.dB += cS.dpD; cS.oU += cS.dpU; cS.oD += cS.dpD;
                     } else {
-                      cS.uB += dU; cS.oU += dU; cS.dB += dD;
+                      cS.uB += dU; cS.oU += dU; cS.dB += dD; cS.oD += dD;
                     }
                     cS.aR = 2; if (CONFIG.盲漫游 === undefined) CONFIG.盲漫游 = 1;
                   } else {
@@ -495,7 +495,7 @@ function doSettle(nowMs) {
     /* @BroTech-Reserved settle-export.part.js */
     GM_setValue('ha_snapshot', { timestamp: nowMs, global: {}, devices: {} }); S.snap = {}; S.cSnap = null;
     S.wTotUp = S.wTotDn = S.w2TotUp = S.w2TotDn = S.lTotUp = S.lTotDn  = S.wZEU = S.wZED = S.wZEUC = S.wZEDC = S.lwTU = S.lwTD = 0; S.lLT = performance.now(); // 内存原地清零
-    for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
+    for (const k in S.cls) { const s = S.cls[k]; s.intUp = s.intDn = s.zEU = s.zED = s.zUC = s.zDC = 0; s.uB = s.oU = s.lU; s.dB = s.oD = s.lD; s.hU.fill(0); s.hD.fill(0); } // 内存原地清零底表
   }
 
   /* @BroTech-Reserved stage-ratio.part.js */
@@ -652,6 +652,11 @@ if (typeof GM_setValue !== 'undefined' && S.rTick === 1) {
       let mn = document.querySelector('.el-table') || document.querySelector('.config-item')?.closest('div') || document.querySelector('.main-content');
       if (mn && bd.parentNode !== mn.parentNode) mn.parentNode.insertBefore(bd, mn);
     }
+    if (S._gb !== undefined) {
+      bd.classList.remove('gb-in', 'gb-out', 'gb-f0', 'gb-f1');
+      if (S._gb) bd.classList.add(S._gb > 0 ? 'gb-in' : 'gb-out', (bd._f = !bd._f) ? 'gb-f0' : 'gb-f1');
+      S._gb = undefined;
+    }
     if (!S.oDC || S._domRebuilt) {
       S.oDC = Object.create(null);
       if (!iPO) {
@@ -740,15 +745,17 @@ if (typeof GM_setValue !== 'undefined' && S.rTick === 1) {
   async function bVD(ol, cI) {
     try {
       const h2 = [], h52 = [], h58 = [], hW = [], hMesh = [];
+      let join = 0;
       for (const m in cI) {
         const d = cI[m], tS = fOT(d.onSec), ifc = d.iface;
         (ifc === 'Mesh' ? hMesh
           : ['wl0', '2.4G'].includes(ifc) ? h2
           : ['wlan5', 'wl1', 'wlan4', '5.2', '5.2G'].includes(ifc) ? h52
           : (ifc === 'wl2' || ifc === 'wlan2' || ifc === '5.8G' || (/w/i.test(ifc) && !/wan/i.test(ifc))) ? h58
-          : hW).push(`<div class="col-md-12 col-xs-12 config-item gege-list-item" data-gege-mac="${m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; height: 50px; min-width: 50px; margin-right: 15px; background: url('/jquery/static/img/home/unknown_computer.png') 0% 0% / 50px no-repeat; display: inline-block;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;">
+          : hW).push(`<div class="col-md-12 col-xs-12 config-item gege-list-item${window.gegeRenderedMacs.size && !window.gegeRenderedMacs.has(m) ? (++join, ' gege-dev-new') : ''}" data-gege-mac="${m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; height: 50px; min-width: 50px; margin-right: 15px; background: url('/jquery/static/img/home/unknown_computer.png') 0% 0% / 50px no-repeat; display: inline-block;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;">
 <div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px;">${escapeHTML(d.name)}</div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${tS?'在线：'+tS:''}</div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(d.ip)}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`);
       }
+      S._gb = !window.gegeRenderedMacs.size ? 0 : join ? 1 : (h2.length + h52.length + h58.length + hW.length + hMesh.length < window.gegeRenderedMacs.size ? -1 : 0);
       requestAnimationFrame(() => {
         ol.innerHTML = `<div style="padding: 20px; width: 96%; max-width: 1600px; margin: 0 auto; min-height: 100%;"><div id="gege-board-anchor"></div><div id="config-list" class="config-list gege-list-container">${hMesh.length ? `<div class="gege-section"><div class="config-title">Mesh 组网设备</div>${hMesh.join('')}</div>` : ''}<div class="gege-section"><div class="config-title">有线设备${(window.gegeHiddenDevices && Object.keys(window.gegeHiddenDevices).length > 0) ? '<span style="color: #ff4c00; font-size: 13px; font-weight: normal; margin-left: 10px; font-family: Consolas;">(哥哥科技：智能Mesh适配)</span>' : ''}</div>${hW.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（${S.is5G_149?'5.8GHz':'5.2GHz'}）</div>${h52.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（${S.is5G_149?'5.2GHz':'5.8GHz'}）</div>${h58.join('')||'<div class="gege-empty-state">没有连接设备</div>'}</div><div class="gege-section"><div class="config-title">无线设备（2.4GHz）</div>${h2.join('')||'<div class="gege-empty-state">没有连接设备</div>'}
         </div>
@@ -791,7 +798,7 @@ if (typeof GM_setValue !== 'undefined' && S.rTick === 1) {
     
     if (!tS) {
       if (mM) mM.classList.remove('active'); // 失去高亮
-      if (o) o.style.display = 'none';
+      if (o) { o.style.display = 'none'; o.querySelector('#zte-geek-board')?.classList.remove('gb-in', 'gb-out', 'gb-f0', 'gb-f1'); for (const el of o.querySelectorAll('.gege-dev-new')) el.classList.remove('gege-dev-new'); }
       if (mVp) { mVp.content = mVpC; document.documentElement.style.overflow = ''; }
       return;
     }
