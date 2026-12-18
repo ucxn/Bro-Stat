@@ -18,7 +18,7 @@ JS_TOKEN = re.compile(
 )
 
 def split_header(data: bytes):
-    # Preserve the root script's metadata literally, including its line endings.
+    # Preserve the root script's metadata literally, normalized to LF.
     m = re.search(rb"(?m)^// ==/UserScript==[ \t]*\r?$", data)
     if not m:
         raise RuntimeError("UserScript metadata terminator not found")
@@ -72,6 +72,8 @@ for name in FILES:
     source_text = source_path.read_bytes()
     root_header, _ = split_header(root_text)
     _, source_body = split_header(source_text)
+    root_header = root_header.replace(b"\r\n", b"\n")
+    source_body = source_body.replace(b"\r\n", b"\n")
     expanded = prune_global_destructuring(expand(source_body.decode("utf-8")))
     worked = root_header + expanded.encode("utf-8")
     if worked != root_text:
