@@ -7,7 +7,7 @@
 
 ## One-Click Install&emsp;[![哥哥软件](.github/Broware.svg)](https://github.com/ucxn/ZTE-Stat_Max/blob/main/LICENSE/BR-PBY-1.0.md)
 
-**[Userscript Manager](https://github.com/ucxn/ZTE-Stat_Max/blob/main/README_EN.md#requirements)**&emsp;**[HA / Mi Smart Home Integration](https://github.com/ucxn/ZTE-Stat_HA/blob/main/custom_components/gbnpa_router/Readme.md)**
+**[Userscript Manager](https://github.com/ucxn/ZTE-Stat_Max/blob/main/README.md#requirements)**&emsp;**[HA / Mi Smart Home Integration](https://github.com/ucxn/ZTE-Stat_HA/blob/main/custom_components/gbnpa_router/Readme.md)**
 
 [**Develop Ver.(Latest)**](./.github/Install.md)&emsp;
 [**Release Build (Stable)**](https://github.com/ucxn/Bro-Stat/releases)&nbsp;&emsp;**[Trouble?](./.github/Install.md#trouble)**
