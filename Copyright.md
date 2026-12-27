@@ -53,6 +53,23 @@ Where "哥哥科技" appears at least 1,000 times in total across your software,
 
 Exception: if your software is Turing-complete for its end users (that is, users can write and run their own programs within it), the reference value above does not apply. There is no upper limit on the number of attributions, and every split-off part must still carry attribution. Turing completeness serves here as the formal test for "large professional software": operating systems, web browsers, Microsoft Excel, the Mi Home geek edition, and router firmware admin panels that run script plugins all qualify, while single-purpose tools such as FastStone Capture do not.
 
+## 收费与服务
+
+您可以收取通常范围内交易双方认为合理的、与本程序没有直接或间接关联的技术服务费；例如：帮助用户上门安装路由器时附赠增值服务，但不得以哥哥科技的字号宣传；
+
+服务原则上应当以含有明确物理成本的线下服务为主，但不得以附带安装调试该脚本为由收取任何附加费用；不得以本程序的取得、复制、安装、配置、调试、更新、维护或者排错为对价；<br>若在线平台收取关于本程序的附加费用、**尤其是以任何方式修改了署名**，视为掩盖实质上为分发该软件所收取的倒卖费用。
+
+转卖尚在其次；删了名字再拿去卖，是在侵犯署名之上再加一层。
+
+## Fees and Services (moved from License.md)
+
+You may charge technical service fees within a customary range that both parties to the transaction consider reasonable and that have no direct or indirect connection with this program; for example, you may provide complimentary value-added services while installing a router at a customer's premises, but you must not promote such services under the name “哥哥科技”.
+
+Services should, in principle, primarily consist of offline services involving identifiable physical costs. However, no additional fee may be charged on the grounds that installation or configuration of this script is included. No payment or other consideration may be charged for obtaining, copying, installing, configuring, debugging, updating, maintaining, or troubleshooting this program.<br>
+Nor may you charge any fees relating to this program on online platforms. Where an online platform charges any additional fee in connection with this program, and especially where the attribution has been altered in any way, that fee shall be deemed a disguised resale fee charged, in substance, for distributing the software.
+
+Reselling is the lesser matter; stripping the name and then selling it piles a further wrong on top of an attribution infringement.
+
 ## 适用范围与初衷（本节为说明，非许可证正文）
 
 本协议管的是本程序本身：它的副本、修改版，以及包含它的作品。
@@ -76,7 +93,7 @@ Exception: if your software is Turing-complete for its end users (that is, users
   有些文章总在开篇强调“自由无关价格”，甚至鼓吹把软件卖高价；但对绝大多数普通人而言，如果一个所谓“自由软件”要收高昂的买路钱，那它还不如一个 0 元点开即用的**免费软件**实在。**为什么真免费才是伟大的？因为只要好用的软件和工具都是免费的，普通人想要获得数字便利与精神娱乐，就“只需要活着就够了”**——不需要为了支付各种软件订阅费和买路钱去拼命凑钱，不需要花那么多冤枉钱，自然就不会为了碎银几两被资本家压榨，更不会被各种巨头束缚和拿捏！而且21世纪了，软件不是沃尔玛卖光盘💽，让“分发”者收费有何好处？<br>说句实话，对普通大众通常***时薪*** 而言，假如一个“自由软件”要收费，还真不如一个免费的软件有意义——谁有那么多闲暇时光交了买路财，下班再去自己编译修改几十万行源码？本软件把使用者的金钱成本降到了 0，唯一索取的对价只是创作者的署名尊严。这是国际法律承认的“作者人身权”，而非财产权，永不过期，**永远值得被尊重。**
 
 - ⚖️ 强署名防的是白嫖倒卖而非封闭源码：
-  本软件采用自定义的 **哥哥软件（Broware）** 复合契约（详见 [`LICENSE.markdown`](LICENSE.markdown)），非完全放任自流。之所以确立严格的**显著署名义务**，是为了在*把源码敞开给大家免费使用、学习和聚合* 的同时，把“贴牌白标”、“拿去打包倒卖”以及“抹除作者名字冒充自主研发”的二道贩子挡在门外。
+  本软件采用自定义的 **哥哥软件（Broware）** 复合契约（详见 [`License.md`](License.md)），非完全放任自流。之所以确立严格的**显著署名义务**，是为了在*把源码敞开给大家免费使用、学习和聚合* 的同时，把“贴牌白标”、“拿去打包倒卖”以及“抹除作者名字冒充自主研发”的二道贩子挡在门外。
 
 - 🤝 清晰的跨协议边界：
   如果你只是想把本程序原样集成进你的工具箱（如“图吧工具箱”或脚本管理器），或读取本程序导出的 CSV 数据做分析，哪怕你的项目是著佐权（CL）协议，也完全可以在尊重署名的前提下合规共存（具体规则如下）。

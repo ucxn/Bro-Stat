@@ -1,88 +1,128 @@
-# 🚀 Bro-Stat：全平台路由器增强监控组件
+# 🚀 Bro-Stat: Universal Router Monitoring Enhancement Suite
 
-[English](README_en.md) | **简体中文**
+**English** | [简体中文](.github/README.md)
 
 ![Preview](./华为预览图.png)
-**Bro-Stat** 是一个网速监控、流量多维查看工具，运用了专业的测控思想，融合 哥哥科技 的匠心打造。支持多种市面上的家用硬路由品牌，且架构理论上可适配几乎全品牌：所有网页端给数据的消费级网关。
+**Bro-Stat** is a browser-based extension designed to improve the native web management experience of consumer and prosumer routers across multiple brands.
 
-## 一键安装&nbsp;&emsp;[![哥哥软件](.github/哥哥软件.svg)](https://github.com/ucxn/ZTE-Stat_Max/blob/main/LICENSE/BR-PBY-1.0.md)
-**[脚本管理器](https://github.com/ucxn/ZTE-Stat_Max#环境要求)**&emsp;**[HA集成/米家 智能家居联动](https://github.com/ucxn/ZTE-Stat_HA)**
+## One-Click Install&emsp;[![哥哥软件](.github/Broware.svg)](https://github.com/ucxn/ZTE-Stat_Max/blob/main/LICENSE/BR-PBY-1.0.md)
 
-[**开发版（最新）**](./.github/Install.md)&nbsp;
-[**发行版（稳定）**](https://github.com/ucxn/Bro-Stat/releases)&nbsp;**[故障排查](./.github/Install.md#故障排查)**
+**[Userscript Manager](https://github.com/ucxn/ZTE-Stat_Max/blob/main/README_EN.md#requirements)**&emsp;**[HA / Mi Smart Home Integration](https://github.com/ucxn/ZTE-Stat_HA/blob/main/custom_components/gbnpa_router/Readme.md)**
 
+[**Develop Ver.(Latest)**](./.github/Install.md)&emsp;
+[**Release Build (Stable)**](https://github.com/ucxn/Bro-Stat/releases)&nbsp;&emsp;**[Trouble?](./.github/Install.md#trouble)**
 
-[**手机 App**](.github/Install.md#安卓客户端)  ➡️ 在“我的”页选『网关诊断』，此版支持安卓，电脑请正常安装脚本。
+[![Bilibili](https://img.shields.io/badge/Bilibili-guide-FF8EB3?style=for-the-badge&logo=bilibili&logoColor=white)](https://www.bilibili.com/video/BV19ZpB64E6D)
 
-[![Bilibili](https://img.shields.io/badge/Bilibili-观看演示视频-FF8EB3?style=for-the-badge&logo=bilibili&logoColor=white)](https://www.bilibili.com/video/BV19ZpB64E6D)
+[**Mobile Phone APP**](.github/Install.md#app) ➡️ For Android. Please install Script directly on PC.
 
-文档介绍和思路参见[个人主页](https://github.com/UCXN/BroTech)，强烈建议阅读架构设计；当然我更欢迎直接审计源码，通常比看简介能感受到的惊喜多得多；这不是一个简单的 UI增强 插件，更是一套完整的针对混沌离散数据源的处理算法，颇具极客精神。
+The current universal edition primarily supports and enhances routers from **TP-Link, Xiaomi (MiWiFi), ASUS/ROG，HUAWEI, H3C(ISP), Tenda, ZTE, RuiJie**, and other mainstream vendors.
 
-> **工程构建与自动化测试**：仓库内置模块化拼装器（[publish.py](.github/scripts/publish.py)）、V8 语法与 `oxlint` 静态作用域校验（[check.js](.vscode/check.js)）、热路径扫描器（[hunt_wasteful_vars.mjs](.vscode/hunt_wasteful_vars.mjs)）以及覆盖全部 8 份脚本的离线 DOM 运行态冒烟测试（[smoke_test.mjs](.vscode/smoke_test.mjs)）。本地修改源码后可执行 `python .github/scripts/publish.py && node .vscode/check.js && node .vscode/smoke_test.mjs` 一键拼装并完成全套回归测试。
+Built using professional measurement and control principles and crafted with the meticulous attention to detail characteristic of BroTech.It supports a wide range of commercially available home router brands, and its architecture is theoretically compatible with nearly all specifications: all consumer-grade gateways that provide data via a web interface.
 
-我致力于改善各大品牌硬路由原生 Web 后台体验的浏览器扩展组件。目前通用版主要适配并优化 **TP-Link（普联）、小米（MiWiFi）、华硕 (ASUS/ROG)、腾达（Tenda）、华为**（或许还有HONOR）**、H3C定制型号、中兴（ZTE）、锐捷** 等常见品牌的路由器后台，是一款 哥哥科技 开发的一套网络数据遥测与多端转发解决方案。
+For a description of the project and its design philosophy, see [my personal homepage](https://github.com/ucxn/BroTech/blob/Brother/README_EN.md). I strongly recommend reading the architecture design; of course, I’d be even happier if you audited the source code directly—you’ll usually find far more surprises there than you’d expect from just reading the introduction. This isn’t just a simple UI enhancement plugin; it’s a complete set of processing algorithms tailored for chaotic and discrete data sources, embodying the true spirit of a geek. 
 
-全屋智能家居平台联动接入插件：Home Assistant 极客集成、UI增强，硬路由+NPU 最佳伴侣、无需刷机，支持广泛！设备列表平铺化，大屏可视化一点通，你所要的，都在这里，无需频繁切换页面…
+Developed by **BroTech**, Bro-Stat provides a lightweight network telemetry and multi-end data forwarding solution for modern home and enthusiast networks. Output to CSV File Regularly is supported.
 
-原生路由器后台通常只能提供最基础的瞬时网速，且数据往往在设备掉线或路由器重启后直接清零。我们希望通过这套轻量级的组件，为你提供更持久、更直观的家庭网络流量可视化面板→支持定期导出.csv数据。
+Integrated with smart home ecosystems and Home Assistant, it delivers advanced UI enhancements, telemetry synchronization, and router monitoring capabilities without requiring custom firmware. It serves as an ideal companion for hardware-accelerated routing platforms and supports the entire ZTE router ecosystem. Device lists become cleaner, dashboards become larger, and network insights become instantly accessible without endless page switching.
 
-![logo](.github/封面.png)
+Native router dashboards usually provide only basic instantaneous bandwidth information. In many cases, all traffic statistics disappear after a reboot or device reconnection. Bro-Stat aims to provide a persistent, intuitive, and lightweight LAN traffic visualization layer while preserving the original router interface.
 
+![logo](./logo.png)
 
-**Bro-Stat 增强组件** Copyright © 2026 哥哥科技 (BroTech) | [点击分享](https://scriptcat.org/users/203510)
+**Bro-Stat Enhancement Suite**
+Copyright © 2026 BroTech (哥哥科技) | All Rights Reserved
 
-B站：[哥哥科技：501430041](https://space.bilibili.com/501430041)
+Bilibili：[哥哥科技：501430041](https://space.bilibili.com/501430041)
 
----
+## 🔗 Specialized Editions for WhiteBox Routers Brand
 
-**品牌硬路由专版**
-* 小米路由器：[Mi-Stat_Max](https://github.com/ucxn/Mi-Stat_Max)
-* 中兴路由器：[ZTE-Stat_Max](https://github.com/ucxn/ZTE-Stat_Max)
-* **HA上报联动**：[全品牌通用](https://github.com/ucxn/ZTE-Stat_HA)
+**Mi-Stat_Max (Xiaomi Routers)**
+https://github.com/ucxn/Mi-Stat_Max
+
+**ZTE-Stat_Max (ZTE Routers)**
+https://github.com/ucxn/ZTE-Stat_Max
+
+**Home Assistant Integration (HACS)**
+[Universal Edition](https://github.com/ucxn/ZTE-Stat_HA)
 
 ![signal](Wi-Fi图标映射设计稿.png)
 
-### 💡 核心特性
+## 💡 Core Features
+### 1. Persistent Traffic Storage
+Most router traffic counters have no memory.
 
-#### 1. 数据存储
-原生路由器的流量统计往往是没有记忆的。本组件引入了本地快照持久化机制：每次你打开网页，它会自动读取上一次的流量快照，并与当前的底层数据进行无缝接力。
-哪怕路由器断电重启、设备重新连接，你依然能在面板上看到设备自挂机以来的真实历史上下行消耗，让偷偷跑流量的设备无处遁形。
-#### 2. 微型时序火花线 (Sparklines)
-我们不使用第三方图表库，用纯粹的字符画在网速条中央构建了动态波形图：
-* **峰值悬停**：采用类似 Windows 任务管理器的 Y 轴黏滞算法，大流量波峰过后，坐标轴会平滑回落，减轻视觉抖动。
-* **底噪过滤**：杂波过滤，日常微弱流量会自动隐身，只有真正有意义的吞吐量才会激起波浪，一眼看清网络波动的真实形状。
-#### 3. 心跳探测
-当设备的网速极低（例如智能家居的 MQTT 心跳包）时，原生后台通常会粗暴地显示为 `0` 或 `1 KB/s` 的生硬跳动。我们引入了十六分之几（如 `[3/16] KiB/s`）的微小分数映射机制。
-即便设备处于待机状态，你也能通过这丝微弱的“脉搏”，准确判断设备状态。
-#### 4. 高精度的上行追踪 (PCDN 探照灯)
-针对国内宽带上行资源宝贵的现状，组件在数据呈现上做了明确的切分：
-* **下行方向**：注重“赛跑感”，直观展示当前谁在占用你的下载带宽。
-* **上行方向**：采用“记账模式”，独立的橙色进度条和雷达比例，清晰记录每台设备的累计上传占比。结合波形形状（平稳持续/脉冲突发），轻松排查局域网内的疑似 PCDN 节点。
-#### 5. 高精流量计数器 ⏱️ UI 栅格重构 🖥️：
-除在页面前端独立进行高频的数据采样外，部分适配较成熟的品牌还会提取路由器接口自带的历史总吞吐量，统计设备在当前页面打开期间的真实流量消耗。两者并排显示，互为参考。单位统一成本次，注重变化的观察。</br>特别说明：这里的高精流量源自于官方的逐 Mac 累计计数器，用于统计每台设备的流量，但是校准了官方的回流、归零等问题，有别于 APP 周报，区分了上下行。前端是为了避免抽风时，连个大概的流量数据都看不了而进行的独立参照，微积分频率本身并不影响“高精”数值。
-#### 6. 🌈 事件驱动：
-优化微积分算法，避免采样时间不对齐或相位差导致误算流量面积。以网络速率变化为采样区间基准。当上下行任意方向速度变化瞬间，认定为新采样，避免错误的读到缓存值。此举有效缓解了不同接口刷新时间不同，更是解决了当轮询频率高于刷新频率时，越高频、越不准的谬误；此外，Group Time 机制使得网速上下帧撞车的概率大大降低。
-#### 7. 🏠 **联动 Home Assistant**：
-搭配专属的 哥哥科技 中枢集成，支持通过 Webhook 将状态实时推送到 HACS 插件。避免Web只能单端接入，实现多端并发观测。详见兄弟项目：[ZTE-Stat_HA](https://github.com/ucxn/ZTE-Stat_HA)
-#### 8. 🛜 定制化精准 Wi-Fi 信号图标 SVG
+Bro-Stat introduces a local snapshot persistence mechanism. Every time the dashboard is opened, the extension automatically loads the previous traffic snapshot and seamlessly continues tracking from the latest router statistics.
 
----
+Even after router reboots or device reconnections, historical upload and download consumption remains visible, making it much easier to identify devices silently consuming bandwidth.
+### 2. Miniature Time-Series Sparklines
+Instead of relying on third-party chart libraries, Bro-Stat renders dynamic traffic waveforms directly using lightweight character-based sparklines.
+#### Peak Retention
+Inspired by Windows Task Manager, the Y-axis uses a sticky scaling algorithm. After a large traffic spike, the scale gradually falls back rather than instantly collapsing, significantly reducing visual jitter.
+#### Noise Suppression
+Background traffic is automatically filtered out. Tiny fluctuations disappear into silence, while meaningful throughput creates visible waveforms, allowing network activity patterns to be recognized at a glance.
+### 3. Heartbeat Detection
+When traffic drops to extremely low levels, such as MQTT heartbeat packets from smart home devices, native router interfaces typically display crude values like `0 KB/s` or `1 KB/s`.
 
-### ⚙️ 支持的布局与模式
+Bro-Stat introduces a fractional display mechanism based on sixteenth increments, such as `[3/16] KiB/s`.
 
-我们为不同尺寸的屏幕和审美偏好提供了灵活的配置项（可在脚本开头修改 `CONFIG`）：
+Even when a device is effectively idle, these subtle "digital heartbeats" allow users to determine whether the device remains online and active.
+### 4. High-Precision Upload Tracking (PCDN Spotlight)
+Because upstream bandwidth is often the most valuable resource on residential broadband connections, Bro-Stat treats upload and download traffic differently.
+#### Download Direction
+Focused on real-time competition. Instantly shows which devices are consuming downstream bandwidth.
+#### Upload Direction
+Uses an accounting-oriented visualization model. Independent orange progress bars and proportional radar indicators clearly display cumulative upload contributions for every device.
 
-* **全宽悬浮舱**：打破原生后台的定宽限制，左右铺满，提供最宽广的数据展示视野（TP 等品牌默认推荐）。
-* **驾驶舱美学 (UI Layout 1)**：数据紧凑，重点突出，适合需要同屏监控海量设备的场景。
-* **报表流美学 (UI Layout 2)**：平铺展示，间距舒适，适合作为常亮副屏的监控看板。
+Combined with waveform patterns (continuous transmission versus burst traffic), suspicious PCDN activity within the LAN can be identified quickly and intuitively.
+### 5. High-Precision Traffic Counter & Redesigned Grid UI ⏱️🖥️
+Along with high-frequency frontend sampling, supported router models also pull cumulative throughput data directly from the router’s internal interface. This allows you to track the actual bandwidth consumed by each device during your current browsing session. Both metrics are displayed side-by-side for easy cross-referencing and normalized to current session values, making usage changes clear at a glance.
 
----
+*Note:* The "high-precision" counter pulls from the router’s native per-MAC cumulative metrics, but we’ve calibrated it to correct common vendor bugs like counter resets, overflows, and rollbacks. Unlike the vague summaries in official companion apps, this gives you a clean breakdown of both upload and download traffic. The frontend counter simply serves as a reliable secondary reference so you don't lose visibility if the router's interface hiccups—its sampling rate does not affect the accuracy of the underlying hardware counter.
+### 6. Event-Driven Sampling 🌈
+We refined the data integration logic to prevent phase mismatches and sampling misalignments from throwing off total traffic calculations (the area under the curve). Instead of relying on rigid polling timers, sampling intervals are anchored to actual throughput changes: the moment upload or download speeds shift, a new sample is recorded, preventing stale or cached values from being read.
 
-### 📦 安装与使用说明
+This approach resolves the common issue of mismatched refresh intervals across different router endpoints. More importantly, it eliminates the pitfall where polling faster than the router's internal update cycle actually makes the numbers *less* accurate. In addition, an internal "Group Time" window significantly reduces the chance of consecutive speed frames colliding with each other.
+### 7. 🏠 Home Assistant Integration
+When paired with the dedicated **BroTech Hub Integration**, device and traffic states can be pushed to Home Assistant through Webhooks and HACS-compatible integrations.
 
-1. 确保你的浏览器已安装 **Tampermonkey** 或 **ScriptCat（脚本猫）** 扩展。
-2. 点击本页面的“安装脚本”。
-3. 登录你的路由器 Web 后台（如 `tplogin.cn` 或 `192.168.31.1`）。
-4. 页面右侧会自动出现 🛸 悬浮按钮，点击即可展开监控面板。（你也可以点击面板上的 📌 图标，将监控数据冻结在页面顶端）。
+This eliminates the single-client limitation of traditional web dashboards and enables simultaneous monitoring from multiple devices and platforms.
 
-> *“在一个文明社会，干净的、不被监视与吸血的网络，是我们每个人的基本权利。”*
+Companion project:
+[**ZTE-Stat_HA**](https://github.com/ucxn/ZTE-Stat_HA)
+### 8. Customized, Precise Wi-Fi Signal SVG Icons
+## ⚙️ Supported Layouts & Modes
+
+Bro-Stat provides flexible configuration options for different screen sizes and visual preferences. Settings can be adjusted directly through the `CONFIG` section.
+
+### Full-Width Floating Console
+
+Removes the fixed-width limitations of many native router dashboards and expands monitoring panels across the entire screen.
+
+Recommended for TP-Link and similar router platforms.
+
+### Cockpit Layout (UI Layout 1)
+
+Compact, information-dense, and optimized for monitoring a large number of devices simultaneously.
+
+### Dashboard Report Layout (UI Layout 2)
+
+A cleaner and more spacious presentation style, ideal for always-on secondary displays and dedicated monitoring screens.
+
+## 📦 Installation
+
+1. Install **Tampermonkey** or **ScriptCat** in your browser.
+2. Click **Install Script** on this page.
+3. Log in to your router's web management interface (for example, `tplogin.cn` or `192.168.31.1`).
+4. A 🛸 floating button will automatically appear on the right side of the page. Click it to open the monitoring dashboard.
+
+You may also pin the panel to the top of the page using the 📌 icon for permanent visibility.
+
+
+## 📜 Legal Notice & Open Source Statement
+
+> *"In a civilized society, a clean network—free from surveillance and leeching—is a fundamental right for everyone."*
+
+Out of respect for Developer-friendly contributors, any modification, redistribution, or derivative work based on this project must preserve the attribution and legal notice section displayed at the bottom of the interface.
+
+Maintaining the visibility of these notices is a prerequisite for lawful use of the source code provided by this project.

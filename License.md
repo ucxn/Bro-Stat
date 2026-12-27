@@ -38,7 +38,7 @@ Regardless of the licensing path chosen, use of this project is additionally sub
 [快速查看简要版 See the Simplified Summary](Copyright.md)
 # 哥哥科技许可证
 ## 哥哥科技显著署名附加条款
-**「20261121」**
+**「20261227」**
 
 Regardless of the license used, the author's prominent attribution must be retained.<br>
 必须保留对作者 **“哥哥科技”** 的显著署名。
@@ -84,12 +84,10 @@ Regardless of the license used, the author's prominent attribution must be retai
 ### 商用说明条款
 *本部分和上述的署名部分是可以分割的，无论在任何情况下*，**署名条款必须完全得到执行**。*如果因为法律规定或许可条款之间产生不可调和的冲突，不得影响其他未发生冲突的条款之效力。条款的最小单位是可细分的，不应简单地以完整句子作为不可分割的整体。应当在法律允许的最大范围内，作出与作者利益最为有利且能够兼容的解释。本人系该项目的完整原作者，因此增加上述附加条款具有合理性。*
 
-您可以收取通常范围内交易双方认为合理的、与本程序没有直接或间接关联的技术服务费；例如：帮助用户上门安装路由器时附赠增值服务，但不得以哥哥科技的字号宣传；
-
-服务原则上应当以含有明确物理成本的线下服务为主，但不得以附带安装调试该脚本为由收取任何附加费用；不得以本程序的取得、复制、安装、配置、调试、更新、维护或者排错为对价；<br>若在线平台收取关于本程序的附加费用、**尤其是以任何方式修改了署名**，视为掩盖实质上为分发该软件所收取的倒卖费用。
+本软件欢迎用于各类商业场景，只要哥哥科技的名字还在。至于软件本身的转卖，参照 SIL Open Font License 1.1 的通常理解即可。本段不减损任何署名义务。
 
 最简单的合规方式是直接分享官方GitHub或B站链接，否则在任何情况下，您有义务保证所有显式或潜在的名字完全不会被 *移除、篡改或者误导性呈现*，非原版分发情况下，若署名因包括但不限于显示、或一切原因造成的出现任何问题，责任由您自行承担。<br>
-无论如何、任何情况下均严格禁止移除任何作者的任何名字，否则将本软件本身源码或可执行产物打包倒卖，或作为售卖的商品的赠品将被视为恶意、受到追究（最不能接受、危害最大的就是移除“哥哥”的名字，任何情况下均不可弱化署名）。
+无论如何、任何情况下均严格禁止移除任何作者的任何名字（最不能接受、危害最大的就是移除“哥哥”的名字，任何情况下均不可弱化署名）。
 
 本项目已适配的路由器品牌的官方原版、原厂固件开发者可以自行先行集成该程序，但是必须保留署名；署名具体的方式可以和相应公司官方商榷是否有更加合理的许可。任何偏离原有署名方式的做法，须事先取得我的明确同意。
 
@@ -164,14 +162,11 @@ Regardless of anything else the project provides, any breach of this clause term
 ### Commercial Use Provisions
 *This section and the attribution section above are severable. Under all circumstances,* **the attribution provisions must be fully enforced.** *Any irreconcilable conflict arising from applicable law or between licensing provisions shall not affect the validity of other provisions that are not in conflict. Provisions may be subdivided into smaller constituent parts; a complete sentence shall not simply be treated as an indivisible whole. To the fullest extent permitted by law, an interpretation that reconciles the relevant provisions and is most favorable to the author's interests shall be adopted. I am the original author of this project in its entirety, and the addition of the foregoing supplemental terms is therefore reasonable.*
 
-You may charge technical service fees within a customary range that both parties to the transaction consider reasonable and that have no direct or indirect connection with this program; for example, you may provide complimentary value-added services while installing a router at a customer's premises, but you must not promote such services under the name “哥哥科技”.
-
-Services should, in principle, primarily consist of offline services involving identifiable physical costs. However, no additional fee may be charged on the grounds that installation or configuration of this script is included. No payment or other consideration may be charged for obtaining, copying, installing, configuring, debugging, updating, maintaining, or troubleshooting this program.<br>
-Nor may you charge any fees relating to this program on online platforms. Where an online platform charges any additional fee in connection with this program, and especially where the attribution has been altered in any way, that fee shall be deemed a disguised resale fee charged, in substance, for distributing the software.
+Commercial use of every kind is welcome, as long as the name 哥哥科技 stays. As for reselling the software itself, follow how the SIL Open Font License 1.1 is commonly understood. Nothing in this paragraph reduces any attribution obligation.
 
 The simplest way is to share the official GitHub or Bilibili link directly. Otherwise, you are obliged in all circumstances to ensure that no name, whether shown explicitly or embedded, is ever removed, altered, or misleadingly presented. For any distribution other than the original, you alone bear responsibility for any problem with the attribution, whether it arises from display issues or from any other cause whatsoever.
 
-Under no circumstances may any name of any author be removed. Packaging and reselling the software itself, in source-code or executable form, or providing it as a complimentary gift accompanying a product offered for sale, shall be deemed malicious and will be pursued. (Removing 哥哥's name is the least acceptable and most harmful act of all; the attribution may never be weakened under any circumstances.)
+Under no circumstances may any name of any author be removed. (Removing 哥哥's name is the least acceptable and most harmful act of all; the attribution may never be weakened under any circumstances.)
 
 Developers of official, original factory firmware for router brands already supported by this project may proceed with integration of this program on their own initiative, provided that attribution is retained. The specific form of attribution, and whether a more appropriate license can be provided, may be discussed with the relevant company's official representatives. Any departure from the original manner of attribution requires my prior explicit consent.
 
