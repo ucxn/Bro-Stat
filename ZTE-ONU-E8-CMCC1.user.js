@@ -72,12 +72,14 @@
   const esc = s => s ? String(s).replace(ESC_RX, escFn) : '';
   const gbk = new TextDecoder('gb18030'), u8 = new TextDecoder('utf-8');
   // Transfer_meaning 的值是 \xNN 转义（可能是 UTF-8 多字节），按字节还原
-  const unesc = s => s.replace(/(?:\\x[0-9a-fA-F]{2})+/g, m => {
-    const b = new Uint8Array(m.length / 4);
-    for (let i = 0; i < b.length; i++) b[i] = parseInt(m.substr(i * 4 + 2, 2), 16);
+  const HEX_RX = /(?:\\x[0-9a-fA-F]{2})+/g, hexFn = m => {
+    const b = new Uint8Array(m.length >> 2);
+    for (let i = 0; i < b.length; i++) b[i] = parseInt(m.substr(i << 2 | 2, 2), 16);
     return u8.decode(b);
-  });
-  const htmlNum = s => s.indexOf('&#') < 0 ? s : s.replace(/&#(\d+);/g, (_, d) => String.fromCharCode(+d));
+  };
+  const unesc = s => s.replace(HEX_RX, hexFn);
+  const NUM_RX = /&#(\d+);/g, numFn = (_, d) => String.fromCharCode(+d);
+  const htmlNum = s => s.indexOf('&#') < 0 ? s : s.replace(NUM_RX, numFn);
   const nM = m => m ? String(m).toLowerCase() : '';
   const fBps = v => v >= 1e6 && v < 1e9 ? (v / 1e6).toFixed(2) + ' Mbps' : v >= 1e3 && v < 1e6 ? (v / 1e3).toFixed(1) + ' Kbps' : !(v >= 1e3) ? Math.round(v) + ' bps' : (v / 1e9).toFixed(2) + ' Gbps';
   const fBy = bytes => {
