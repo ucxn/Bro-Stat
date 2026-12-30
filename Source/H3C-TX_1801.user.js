@@ -158,7 +158,7 @@ the project’s primary license are fully and continuously complied with.
   'use strict';
   const { Math, Date, Number, String, Array, Object, RegExp, Set, Map, JSON, Error, Promise, Blob, URL, Float64Array, Int32Array, Uint32Array, Uint16Array, Uint8Array, DOMParser, MutationObserver, AbortController, FormData, URLSearchParams, XMLHttpRequest, parseInt, parseFloat, isNaN, isFinite, Infinity, NaN, encodeURIComponent, decodeURIComponent, console, performance, document, location, navigator, localStorage } = globalThis, undefined = void 0;
 
-  console.log("🚀 哥哥科技 V5.9.9 终极引擎已装载...");
+  console.log("🚀 哥哥科技 V6 终极引擎已装载...");
 
   const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }, ESC_RX = /[&<>'"]/g, escFn = m => ESC_MAP[m];
   function escapeHTML(str) {

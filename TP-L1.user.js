@@ -3,7 +3,7 @@
 // @name:en         Bro-Stat-TP Link
 // @name            TP and Multi-brand Consumer / Home Router Enhancement
 // @namespace       ucxn
-// @version         6.1.4
+// @version         6.1.6
 // @description     适用于TP-LINK普联+几乎所有家用消费级硬路由的网速显示和流量微积分统计工具
 // @copyright       哥哥科技. All Rights Reserved. 使用必要条件之一：不得删除源码、用户界面、文本中的任何“哥哥”；传播官方链接不限；除安装自用外任何使用传输均需查看许可证。
 // @description:en  A tool for displaying internet speeds and tracking data usage statistics, compatible with nearly all TP-LINK + Multi brand home gateways
@@ -34,7 +34,7 @@
 (function () {
   'use strict';
   const { Math, Date, Number, String, Array, Object, Set, JSON, Blob, URL, Float64Array, Int32Array, XMLHttpRequest, parseFloat, Infinity, decodeURIComponent, console, performance, document } = globalThis, undefined = void 0;
-  console.log("🚀 哥哥科技 V5.9.9 引擎已装载...");
+  console.log("🚀 哥哥科技 V6 引擎已装载...");
 
   // ======== [0] 用户极客环境变量配置区 ========
   const CONFIG = {

@@ -160,7 +160,7 @@ the project’s primary license are fully and continuously complied with.
 
   const _w = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
-  console.log("🚀 哥哥科技 V5.9.9 引擎已装载...");
+  console.log("🚀 哥哥科技 V6 引擎已装载...");
 
   // ======== [0] 用户极客环境变量配置区 ========
   const CONFIG = {
