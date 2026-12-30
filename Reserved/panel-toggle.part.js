@@ -1,7 +1,6 @@
 let o = document.getElementById('gege-global-overlay');
-    let tS = fS !== null ? fS : !(o && o.style.display === 'block');
 
-    if (!tS) {
+    if (!(fS !== null ? fS : !(o && o.style.display === 'block'))) {
       if (o) { o.style.display = 'none'; o.querySelector('#zte-geek-board')?.classList.remove('gb-in', 'gb-out', 'gb-f0', 'gb-f1'); for (const el of o.querySelectorAll('.gege-dev-new')) el.classList.remove('gege-dev-new'); }
       return;
     }

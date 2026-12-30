@@ -5,6 +5,10 @@ function fOT(totalSec) {
         ? `${d}天${h}时${m}分${totalSec - m * 60}秒`
         : `${h}小时${m}分${totalSec - m * 60}秒`;}
 
+  const P2 = Array.from({ length: 100 }, (_, i) => i < 10 ? '.0' + i : '.' + i),
+    p3 = n => n < 10 ? '.00' + n : n < 100 ? '.0' + n : '.' + n,
+    p4 = n => n < 10 ? '.000' + n : n < 100 ? '.00' + n : n < 1000 ? '.0' + n : '.' + n;
+
   const _macC = Object.create(null); let _macN = 0;
   function nM(m) {
     if (!m) return '';

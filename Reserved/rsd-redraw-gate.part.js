@@ -1,12 +1,8 @@
 //if (!isWanFetched) { cWU = cSU; cWD = cSD; }
-      let ol = document.getElementById('gege-global-overlay'),
-        cM = Object.keys(cI),
-        iD = window.gegeForceUIRedraw || (cM.length !== window.gegeRenderedMacs.size);
-      if (!iD && cM.length > 0) {
-        for (let i = 0; i < cM.length; i++) {
-          if (!window.gegeRenderedMacs.has(cM[i])) { iD = !0; break; }
-        }
-      }
+      const ol = S.ol && S.ol.parentNode ? S.ol : (S.ol = document.getElementById('gege-global-overlay'));
+      let cN = 0, iD = window.gegeForceUIRedraw;
+      for (const m in cI) { cN++; if (!iD && !window.gegeRenderedMacs.has(m)) iD = !0; }
+      if (cN !== window.gegeRenderedMacs.size) iD = !0;
       if (iD) {
         for (const m in S.cls) if (!cI[m]) {
           const cS = S.cls[m]; let dt = n - cS.lUT;
@@ -15,7 +11,7 @@
           cS.upR = cS.dnR = 0; cS.lUT = n;
         }
       }
-      if (ol && ol.style.display === 'block' && (iD || !ol.querySelector('.gege-list-item'))) {
+      if (ol && ol.style.display === 'block' && (iD || (cN > 0 && !ol.firstChild))) {
         bVD(ol, cI);
-        window.gegeRenderedMacs = new Set(cM);
+        window.gegeRenderedMacs.clear(); for (const m in cI) window.gegeRenderedMacs.add(m);
         window.gegeForceUIRedraw = !1;

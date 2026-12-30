@@ -29,7 +29,7 @@ if (S.rTick === 1 || !S.cSnap) {
           if (nowMs >= S.Force_MS && !S._RST) {
             doSettle(nowMs);
           } else if (nowMs >= S.Warn_MS && !document.getElementById('gb-w-bnr')) {
-            const bd = document.getElementById('zte-geek-board');
+            const bd = S.bd || document.getElementById('zte-geek-board');
             if (bd) {
               const bn = document.createElement('div'); bn.id = 'gb-w-bnr';
               bn.style.cssText = 'background:#fff3cd;color:#856404;padding:10px 15px;margin-bottom:10px;border-radius:6px;border-left:5px solid #ffc107;font-weight:bold;font-size:13px;display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;';

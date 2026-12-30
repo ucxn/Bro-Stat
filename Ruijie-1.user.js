@@ -76,7 +76,7 @@
     总上行图: new Float64Array(8192), 总下行图: new Float64Array(8192), 总图点数: 0,
     wMaxU: 0, wMaxD: 0, wMinU: Infinity, wMinD: Infinity, 图表拖: null, 图表待画: 0,
     // 以下原本运行中才陆续追加；一次写全，S 的形状从头到尾不变
-    wZEU: 0, wZED: 0, wZEUC: 0, wZEDC: 0, lastCI: null, rTick: 0, haTick: 0, cRT: '', snap: undefined, snapLoaded: !1, calcTime: null
+    wZEU: 0, wZED: 0, wZEUC: 0, wZEDC: 0, lastCI: null, rTick: 0, haTick: 0, cRT: '', snap: undefined, snapLoaded: !1, calcTime: null, bd: null, ol: null
   };
   // 锐捷专属状态：auth 与 ping 均由页面自身请求被动截获；计数器按字节自行累计
   const 锐 = {
@@ -203,11 +203,6 @@
     c.v = v; c.t = now;
     return c.acc;
   }
-  function 锐在线秒(t) {
-    if (!t) return 0;
-    const ms = new Date(String(t).replace(' ', 'T')).getTime();
-    return isFinite(ms) ? Math.max(0, (Date.now() - ms) / 1000) : 0;
-  }
 
   S.calcTime = (L) => {
     S.Force_MS = (CONFIG.周期类型 === 'M' ? Date.UTC(new Date(L).getUTCFullYear(), new Date(L).getUTCMonth() + (L >= Date.UTC(new Date(L).getUTCFullYear(), new Date(L).getUTCMonth(), CONFIG.周_天设置) ? 1 : 0), CONFIG.周_天设置) : (CONFIG.周期类型 === 'W' ? Date.UTC(new Date(L).getUTCFullYear(), new Date(L).getUTCMonth(), new Date(L).getUTCDate()) + ((CONFIG.周_天设置 - new Date(L).getUTCDay() > 0 ? CONFIG.周_天设置 - new Date(L).getUTCDay() : CONFIG.周_天设置 - new Date(L).getUTCDay() + 7) * 86400000) : (CONFIG.周期类型 === 'D' ? L - (L - Date.parse(CONFIG.基准日期)) % (CONFIG.周_天设置 * 86400000) + CONFIG.周_天设置 * 86400000 : Infinity))) - CONFIG.时区补偿;
@@ -225,36 +220,36 @@
   // 整数 bit/s 除以 1000 或 8000 必是有限小数（≤3 / ≤6 位）：单次除法是 IEEE 正确舍入，Number 转字符串又是“最短往返表示”，有限小数会原样打印、尾零自然消失。
   // 注意必须用除法：0.000125 在二进制里存不准，乘出来差 1ulp，会打印成 0.0011250000000000001（穷举 0~8388607 有 14% 中招）。
   function fB(bps) {
-    if (bps > 1e9) return `${(bps * 1e-6).toFixed(1)} Mbit/s`;
-    if (bps > 1e6) return `${(bps * 1e-6).toFixed(2)} Mbps`;
+    if (bps > 1e9) return `${((bps = (bps * 1e-5 + .5) | 0) / 10) | 0}.${bps % 10} Mbit/s`;
+    if (bps > 1e6) return `${((bps = (bps * 1e-4 + .5) | 0) / 100) | 0}${P2[bps % 100]} Mbps`;
     return `${Math.round(bps) / 1000} kbps`; // 先取整：均值等非整数 bit/s 否则会打印出一长串
   }
   function fBy(bps) {
     if (bps === 0.1) return '智能拦截中...'; if (bps === 0.2) return '漫游中...'; if (bps === 0.3) return '异常网速！'; // 必须大于0的数字，否则数据异常会影响积分计算和数值类型
-    return bps > 8388607 ? `${(bps * 1.1920928955078125e-7).toFixed(2)} MiB/s` : `${Math.round(bps) / 8000} kB/s`;
+    if (bps > 8388607) return `${((bps = (bps * 1.1920928955078125e-5 + .5) | 0) / 100) | 0}${P2[bps % 100]} MiB/s`;
+    return `${Math.round(bps) / 8000} kB/s`;
   }
 
   function fV(bits) {
-        if (bits > 8589934592) return `${(bits / 8589934592).toFixed(4)} GiB`;
-        if (bits > 8388608) return `${(bits / 8388608).toFixed(4)} MiB`;
-        if (bits > 8192) return `${(bits / 8192).toFixed(2)} KiB`;
-        return `${Math.round(bits / 8)} B`;
+        if (bits > 8589934592) return `${((bits = (bits * 1.1641532182693481e-6 + .5) | 0) / 10000) | 0}${p4(bits % 10000)} GiB`;
+        if (bits > 8388608) return `${((bits = (bits * 1.1920928955078125e-3 + .5) | 0) / 10000) | 0}${p4(bits % 10000)} MiB`;
+        if (bits > 8192) return `${((bits = (bits * 0.01220703125 + .5) | 0) / 100) | 0}${P2[bits % 100]} KiB`;
+        return `${(bits * 0.125 + .5) | 0} B`;
     }
 
   function fVD(bitsIntegral, bitsOfficial) {
-        if (bitsIntegral > 8796093022208) return `${(bitsOfficial / 8796093022208).toFixed(4)} | ${(bitsIntegral / 8796093022208).toFixed(4)} TiB`;
-        if (bitsIntegral >= 83886080000) return `${(bitsOfficial / 8589934592).toPrecision(5)} | ${(bitsIntegral / 8589934592).toPrecision(5)} GiB`;
-        if (bitsIntegral > 8388608000) return `${(bitsOfficial / 8388608).toFixed(3)} | ${(bitsIntegral / 8388608).toFixed(3)} MiB`;
-        if (bitsIntegral > 8388608) return `${(bitsOfficial / 8388608).toFixed(3)} | ${(bitsIntegral / 8388608).toFixed(3)} MiB`;
-        if (bitsIntegral > 8192) return `${(bitsOfficial / 8192).toFixed(2)} | ${(bitsIntegral / 8192).toFixed(2)} KiB`;
-        return `${Math.round(bitsOfficial / 8)} | ${Math.round(bitsIntegral / 8)} B`;}
+        if (bitsIntegral > 8796093022208) return `${((bitsOfficial = (bitsOfficial * 1.1368683772161603e-9 + .5) | 0) / 10000) | 0}${p4(bitsOfficial % 10000)} | ${((bitsIntegral = (bitsIntegral * 1.1368683772161603e-9 + .5) | 0) / 10000) | 0}${p4(bitsIntegral % 10000)} TiB`;
+        if (bitsIntegral >= 83886080000) return `${(bitsOfficial * 1.1641532182693481e-10).toPrecision(5)} | ${(bitsIntegral * 1.1641532182693481e-10).toPrecision(5)} GiB`;
+        if (bitsIntegral > 8388608) return `${((bitsOfficial = (bitsOfficial * 1.1920928955078125e-4 + .5) | 0) / 1000) | 0}${p3(bitsOfficial % 1000)} | ${((bitsIntegral = (bitsIntegral * 1.1920928955078125e-4 + .5) | 0) / 1000) | 0}${p3(bitsIntegral % 1000)} MiB`;
+        if (bitsIntegral > 8192) return `${((bitsOfficial = (bitsOfficial * 0.01220703125 + .5) | 0) / 100) | 0}${P2[bitsOfficial % 100]} | ${((bitsIntegral = (bitsIntegral * 0.01220703125 + .5) | 0) / 100) | 0}${P2[bitsIntegral % 100]} KiB`;
+        return `${(bitsOfficial * 0.125 + .5) | 0} | ${(bitsIntegral * 0.125 + .5) | 0} B`;}
 
   function fSV(bits) {
-    if (bits >= 84607500288) return `${(bits / 8589934592).toPrecision(4)}G`;
-	  if (bits > 8388608000) return `${Math.round(bits / 8388608)}M`;
-    if (bits > 8388608) return `${(bits / 8388608).toPrecision(4)}M`;
-    if (bits >= 8192) return `${(bits / 8192).toFixed(1)}K`;
-    return `${Math.round(bits / 8)}B`;}
+    if (bits >= 84607500288) return (bits *= 1.1641532182693481e-10) < 10 ? `${((bits = (bits * 1000 + .5) | 0) / 1000) | 0}${p3(bits % 1000)}G` : bits < 100 ? `${((bits = (bits * 100 + .5) | 0) / 100) | 0}${P2[bits % 100]}G` : bits < 1000 ? `${((bits = (bits * 10 + .5) | 0) / 10) | 0}.${bits % 10}G` : `${(bits + .5) | 0}G`;
+	  if (bits > 8388608000) return `${(bits * 1.1920928955078125e-7 + .5) | 0}M`;
+    if (bits > 8388608) return (bits *= 1.1920928955078125e-7) < 10 ? `${((bits = (bits * 1000 + .5) | 0) / 1000) | 0}${p3(bits % 1000)}M` : bits < 100 ? `${((bits = (bits * 100 + .5) | 0) / 100) | 0}${P2[bits % 100]}M` : `${((bits = (bits * 10 + .5) | 0) / 10) | 0}.${bits % 10}M`;
+    if (bits >= 8192) return `${((bits = (bits * 0.001220703125 + .5) | 0) / 10) | 0}.${bits % 10}K`;
+    return `${(bits * 0.125 + .5) | 0}B`;}
 
   function fOT(totalSec) {
 		if ((totalSec |= 0) < 0) return "";
@@ -262,6 +257,10 @@
         return d > 0
         ? `${d}天${h}时${m}分${totalSec - m * 60}秒`
         : `${h}小时${m}分${totalSec - m * 60}秒`;}
+
+  const P2 = Array.from({ length: 100 }, (_, i) => i < 10 ? '.0' + i : '.' + i),
+    p3 = n => n < 10 ? '.00' + n : n < 100 ? '.0' + n : '.' + n,
+    p4 = n => n < 10 ? '.000' + n : n < 100 ? '.00' + n : n < 1000 ? '.0' + n : '.' + n;
 
   const _macC = Object.create(null); let _macN = 0;
   function nM(m) {
@@ -320,11 +319,11 @@
           const 有线 = d.connectType !== 'wireless',
             u = +d.flowUp || 0, // flowUp/flowDown 单位 bit/s，逐秒等于计数器增量 ×8
             dn = +d.flowDown || 0;
-          const hn = d.hostName && d.hostName !== '*' ? d.hostName : '', conn = +d.flow_cnt || 0;
+          const conn = +d.flow_cnt || 0;
           cI[m] = {
             upRate: u, dnRate: dn, iface: 有线 ? '有线' : (d.mlo ? 'MLO' : (d.band || '无线')),
             offUp: 锐计数(m + 'u', d.up, lanNow), offDn: 锐计数(m + 'd', d.down, lanNow),
-            onT: d.onlinetime, name: d.name || hn || ("未知设备·" + m.slice(-5)), ip: d.userIp || "",
+            onT: d.onlinetime, name: d.name || (d.hostName && d.hostName !== '*' ? d.hostName : '') || ("未知设备·" + m.slice(-5)), ip: d.userIp || "",
             rssi: 有线 ? 0 : (+d.rssi || 0), rate: parseInt(d.rxrate) || 0,
             conn, ssid: d.ssid || ""
           };
@@ -337,19 +336,10 @@
         cI = S.lastCI || Object.create(null);
         for (const k in cI) { cSU += cI[k].upRate || 0; cSD += cI[k].dnRate || 0; }
       }
-      let ol = document.getElementById('gege-global-overlay'),
-        cM = Object.keys(
-          cI),
-        iD = lanValid && (window.gegeForceUIRedraw || (cM.length !== window.gegeRenderedMacs.size));
-      if (!iD && cM.length > 0) {
-        for (let i = 0; i <
-          cM.length; i++) {
-          if (!window.gegeRenderedMacs.has(cM[i])) {
-            iD = !0;
-            break;
-          }
-        }
-      }
+      const ol = S.ol && S.ol.parentNode ? S.ol : (S.ol = document.getElementById('gege-global-overlay'));
+      let cN = 0, iD = lanValid && window.gegeForceUIRedraw;
+      for (const m in cI) { cN++; if (lanValid && !iD && !window.gegeRenderedMacs.has(m)) iD = !0; }
+      if (lanValid && cN !== window.gegeRenderedMacs.size) iD = !0;
       if (iD) {
         for (const m in S.cls) if (!cI[m]) {
           let ms = lanNow - S.cls[m].lUT;
@@ -359,10 +349,9 @@
           S.cls[m].upR = S.cls[m].dnR = 0;
         }
       }
-      if (ol && ol.style.display === 'block' && (iD || !ol.querySelector('.gege-list-item'))) {
+      if (ol && ol.style.display === 'block' && (iD || (cN > 0 && !ol.firstChild))) {
         bVD(ol, cI); // [解耦] 将洗净去重后的 cI 字典传给画板
-        window.gegeRenderedMacs = new Set(
-          cM);
+        window.gegeRenderedMacs.clear(); for (const m in cI) window.gegeRenderedMacs.add(m);
         window.gegeForceUIRedraw = !1;
       }
             if (wanValid && !S.wLT) {
@@ -424,7 +413,8 @@
         else if (cS.aR === 1 && (cC.dnRate > CONFIG.宽带最大外网下行速率 || cC.dnRate > 36e7)) { cSD -= cC.dnRate; cC.dnRate = 0.1; }
 
         if (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR || cC.offUp !== cS.lU || cC.offDn !== cS.lD) {
-          cS.onS = 锐在线秒(cC.onT);
+          if (cC.onT !== cS._onT) { cS._onT = cC.onT; cS._onMs = cC.onT ? (new Date(String(cC.onT).replace(' ', 'T')).getTime() || 0) : 0; }
+          cS.onS = cS._onMs ? Math.max(0, (Date.now() - cS._onMs) * 0.001) : 0;
 
           if (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR) {
             const ms = lanNow - cS.lUT;
@@ -549,7 +539,7 @@ function 记总速率图(u, d) {
         box.innerHTML = '<canvas></canvas><div class="gege-chart-head"><b data-gc="meta"></b><span data-gc="range"></span></div><div class="gege-chart-foot"><span class="gc-up" data-gc="up"></span><span class="gc-down" data-gc="down"></span><span class="gc-extra" data-gc="extra"></span></div><div class="gege-chart-resize" title="缩放"></div>';
         bd.appendChild(box); bd._chart = box;
         box._cv = box.querySelector('canvas'); box._cx = box._cv.getContext('2d');
-        box._gcMeta = box.querySelector('[data-gc="meta"]'); box._gcRange = box.querySelector('[data-gc="range"]'); box._gcUp = box.querySelector('[data-gc="up"]'); box._gcDown = box.querySelector('[data-gc="down"]'); box._gcExtra = box.querySelector('[data-gc="extra"]');
+        box._gcMeta = _tN(box.querySelector('[data-gc="meta"]')); box._gcRange = box.querySelector('[data-gc="range"]'); box._gcRangeT = _tN(box._gcRange); box._gcUp = _tN(box.querySelector('[data-gc="up"]')); box._gcDown = _tN(box.querySelector('[data-gc="down"]')); box._gcExtra = _tN(box.querySelector('[data-gc="extra"]'));
         const 起手 = (e, 模式) => { e.preventDefault(); S.图表拖 = { 模式, x: e.clientX, y: e.clientY, l: box.offsetLeft, t: box.offsetTop, w: box.offsetWidth, h: box.offsetHeight }; box.setPointerCapture?.(e.pointerId); };
         box.addEventListener('pointerdown', e => { if (!e.target.classList.contains('gege-chart-resize')) 起手(e, '拖'); });
         box.querySelector('.gege-chart-resize').addEventListener('pointerdown', e => 起手(e, '缩'));
@@ -568,40 +558,39 @@ function 记总速率图(u, d) {
         const box = 初始化总速率图(bd), W = box.clientWidth | 0, H = box.clientHeight | 0, R = window.devicePixelRatio || 1;
         if (W < 40 || H < 40) return;
         const gw = W - 42, n = Math.min(S.总图点数, 8000), bins = Math.max(1, Math.min(n, gw));
-        _tN(box._gcMeta).nodeValue = `采样:${window.gegeBActivated ? CONFIG.wanRefreshInterval : 3}s  点:${S.总图点数}`;
+        box._gcMeta.nodeValue = `采样:${window.gegeBActivated ? CONFIG.wanRefreshInterval : 3}s  点:${S.总图点数}`;
         if (box._mu !== S.wMaxU || box._md !== S.wMaxD || box._nu !== S.wMinU || box._nd !== S.wMinD) {
           box._mu = S.wMaxU; box._md = S.wMaxD; box._nu = S.wMinU; box._nd = S.wMinD;
-          _tN(box._gcRange).nodeValue = box._gcRange.title = `峰↑${fBy(S.wMaxU)} ↓${fBy(S.wMaxD)}  谷↑${S.wMinU < Infinity ? fBy(S.wMinU) : '--'} ↓${S.wMinD < Infinity ? fBy(S.wMinD) : '--'}`;
+          box._gcRangeT.nodeValue = box._gcRange.title = `峰↑${fBy(S.wMaxU)} ↓${fBy(S.wMaxD)}  谷↑${S.wMinU < Infinity ? fBy(S.wMinU) : '--'} ↓${S.wMinD < Infinity ? fBy(S.wMinD) : '--'}`;
         }
-        _tN(box._gcUp).nodeValue = `发 ${n ? fBy(S.总上行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`;
-        _tN(box._gcDown).nodeValue = `收 ${n ? fBy(S.总下行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`;
+        box._gcUp.nodeValue = `发 ${n ? fBy(S.总上行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`;
+        box._gcDown.nodeValue = `收 ${n ? fBy(S.总下行图[(S.总图点数 - 1) & 8191]) : fBy(0)}`;
         if (box._cv.width !== (W * R | 0) || box._cv.height !== (H * R | 0)) { box._cv.width = W * R | 0; box._cv.height = H * R | 0; box._cv.style.width = '100%'; box._cv.style.height = '100%'; }
         else if (box._lp >= 0 && n > bins && S.总图点数 - box._lp < n / bins) return;
         box._lp = S.总图点数;
         const x = box._cx; x.setTransform(R,0,0,R,0,0); x.clearRect(0,0,W,H);
-        const AU = S.总上行图, AD = S.总下行图, st = S.总图点数 - n; let ym = 1, su = 0, sd = 0;
+        const st = S.总图点数 - n; let ym = 1, su = 0, sd = 0;
         if (n > bins) {
           if (_gcVal.length < (bins << 2)) { _gcVal = new Float64Array(bins << 2); _gcIdx = new Int32Array(bins << 2); }
           const sp = n / bins + 1e-9;
           let a = 0;
           for (let q = 0; q < bins; q++) {
             let z = (q + 1) * sp | 0; if (z <= a) z = a + 1;
-            let mnu = AU[(st + a) & 8191], mxu = mnu, miu = a, mau = a, mnd = AD[(st + a) & 8191], mxd = mnd, mid = a, mad = a;
+            let mnu = S.总上行图[(st + a) & 8191], mxu = mnu, miu = a, mau = a, mnd = S.总下行图[(st + a) & 8191], mxd = mnd, mid = a, mad = a;
             su += mnu; sd += mnd;
             for (let k = a + 1; k < z; k++) {
-              const u = AU[(st + k) & 8191], d = AD[(st + k) & 8191];
+              const u = S.总上行图[(st + k) & 8191], d = S.总下行图[(st + k) & 8191];
               su += u; sd += d;
               if (u < mnu) { mnu = u; miu = k; } else if (u > mxu) { mxu = u; mau = k; }
               if (d < mnd) { mnd = d; mid = k; } else if (d > mxd) { mxd = d; mad = k; }
             }
             if (mxu > ym) ym = mxu; if (mxd > ym) ym = mxd;
-            const o = q << 2;
-            _gcVal[o] = mnu; _gcVal[o + 1] = mxu; _gcVal[o + 2] = mnd; _gcVal[o + 3] = mxd;
-            _gcIdx[o] = miu; _gcIdx[o + 1] = mau; _gcIdx[o + 2] = mid; _gcIdx[o + 3] = mad;
+            _gcVal[q << 2] = mnu; _gcVal[(q << 2) + 1] = mxu; _gcVal[(q << 2) + 2] = mnd; _gcVal[(q << 2) + 3] = mxd;
+            _gcIdx[q << 2] = miu; _gcIdx[(q << 2) + 1] = mau; _gcIdx[(q << 2) + 2] = mid; _gcIdx[(q << 2) + 3] = mad;
             a = z;
           }
         } else {
-          for (let k = 0; k < n; k++) { const u = AU[(st + k) & 8191], d = AD[(st + k) & 8191]; if (u > ym) ym = u; if (d > ym) ym = d; su += u; sd += d; }
+          for (let k = 0; k < n; k++) { const u = S.总上行图[(st + k) & 8191], d = S.总下行图[(st + k) & 8191]; if (u > ym) ym = u; if (d > ym) ym = d; su += u; sd += d; }
         }
         x.fillStyle = 'rgba(255,255,255,.58)'; x.strokeStyle = 'rgba(0,89,250,.88)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect ? x.roundRect(.5,.5,W-1,H-1,8) : x.rect(.5,.5,W-1,H-1); x.fill(); x.stroke();
         x.setLineDash(DASH_4); x.strokeStyle = 'rgba(0,89,250,.45)'; x.lineWidth = 1;
@@ -610,7 +599,7 @@ function 记总速率图(u, d) {
         for (let i = 7; i--; ) { x.moveTo(34 + gw * i / 6, 20); x.lineTo(34 + gw * i / 6, H - 25); }
         x.stroke();
         x.setLineDash(DASH_0);
-        _tN(box._gcExtra).nodeValue = `均↑${fBy(n ? (n === 8000 ? su * .000125 : su / n) : 0)} ↓${fBy(n ? (n === 8000 ? sd * .000125 : sd / n) : 0)}`;
+        box._gcExtra.nodeValue = `均↑${fBy(n ? (n === 8000 ? su * .000125 : su / n) : 0)} ↓${fBy(n ? (n === 8000 ? sd * .000125 : sd / n) : 0)}`;
         if (!n) return;
         const sx = n > 1 ? gw / (n - 1) : 0, x0 = n > 1 ? 34 : 34 + gw, ky = (H - 45) / ym, yb = H - 25;
         x.lineWidth = 2.4;
@@ -618,17 +607,16 @@ function 记总速率图(u, d) {
           for (let line = 0; line < 2; line++) {
             x.strokeStyle = line ? '#006400' : '#ff1b00'; x.beginPath();
             for (let q = 0; q < bins; q++) {
-              const o = (q << 2) + (line << 1), mi = _gcIdx[o], ma = _gcIdx[o + 1];
-              if (mi <= ma) { q ? x.lineTo(x0 + sx * mi, yb - _gcVal[o] * ky) : x.moveTo(x0 + sx * mi, yb - _gcVal[o] * ky); if (ma !== mi) x.lineTo(x0 + sx * ma, yb - _gcVal[o + 1] * ky); }
-              else { q ? x.lineTo(x0 + sx * ma, yb - _gcVal[o + 1] * ky) : x.moveTo(x0 + sx * ma, yb - _gcVal[o + 1] * ky); x.lineTo(x0 + sx * mi, yb - _gcVal[o] * ky); }
+              const mi = _gcIdx[(q << 2) + (line << 1)], ma = _gcIdx[(q << 2) + (line << 1) + 1];
+              if (mi <= ma) { q ? x.lineTo(x0 + sx * mi, yb - _gcVal[(q << 2) + (line << 1)] * ky) : x.moveTo(x0 + sx * mi, yb - _gcVal[(q << 2) + (line << 1)] * ky); if (ma !== mi) x.lineTo(x0 + sx * ma, yb - _gcVal[(q << 2) + (line << 1) + 1] * ky); }
+              else { q ? x.lineTo(x0 + sx * ma, yb - _gcVal[(q << 2) + (line << 1) + 1] * ky) : x.moveTo(x0 + sx * ma, yb - _gcVal[(q << 2) + (line << 1) + 1] * ky); x.lineTo(x0 + sx * mi, yb - _gcVal[(q << 2) + (line << 1)] * ky); }
             }
             x.stroke();
           }
         } else {
           for (let line = 0; line < 2; line++) {
-            const arr = line ? AD : AU;
             x.strokeStyle = line ? '#006400' : '#ff1b00'; x.beginPath();
-            for (let k = 0; k < n; k++) k ? x.lineTo(x0 + sx * k, yb - arr[(st + k) & 8191] * ky) : x.moveTo(x0 + sx * k, yb - arr[(st + k) & 8191] * ky);
+            for (let k = 0; k < n; k++) k ? x.lineTo(x0 + sx * k, yb - (line ? S.总下行图 : S.总上行图)[(st + k) & 8191] * ky) : x.moveTo(x0 + sx * k, yb - (line ? S.总下行图 : S.总上行图)[(st + k) & 8191] * ky);
             x.stroke();
           }
         }
@@ -656,19 +644,19 @@ function 记总速率图(u, d) {
         x.setLineDash(DASH_3); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 1;
         const ay = H - 1 - (sum / k) * invYm; x.beginPath(); x.moveTo(x0, ay); x.lineTo(W, ay); x.stroke(); x.setLineDash(DASH_0);
       }
-      function 画锐行(bd = document.getElementById('zte-geek-board')) {
+      function 画锐行(bd = S.bd || document.getElementById('zte-geek-board')) {
         const g = bd?._g;
         if (!g || !g['#gb-rj-row']) return;
-        const ov = 锐.ov, stE = g['#gb-rj-st'];
-        stE.textContent = 锐.错误 || (ov ? (ov.status === 'connected' ? '正常上网' : '外网未连接') : '等待数据…');
-        stE.style.color = 锐.错误 || (ov && ov.status !== 'connected') ? '#ff4c00' : '#18A058';
-        _tN(g['#gb-rj-ping']).nodeValue = 锐.延迟 === null ? '--（停留在官方概览页时自动获取）' : `${锐.延迟.toFixed(1)} ms`;
-        _tN(g['#gb-rj-loss']).nodeValue = 锐.延迟 === null ? '' : `丢包 ${锐.丢包}%`;
-        _tN(g['#gb-rj-conn']).nodeValue = ov ? `${ov.conntrack_count} / ${ov.conntrack_max}` : '--';
-        _tN(g['#gb-rj-on']).nodeValue = ov ? ov.online_users : '--';
-        _tN(g['#gb-rj-ch']).nodeValue = 锐.信道文 || '--';
-        _tN(g['#gb-rj-cpu']).nodeValue = ov ? ov.cpuutil : '--';
-        _tN(g['#gb-rj-run']).nodeValue = ov ? fOT(+ov.runtime || 0) : '--';
+        const ov = 锐.ov;
+        if (g['#gb-rj-st']._t !== (锐.错误 || (ov ? (ov.status === 'connected' ? '正常上网' : '外网未连接') : '等待数据…'))) { g['#gb-rj-st']._t = 锐.错误 || (ov ? (ov.status === 'connected' ? '正常上网' : '外网未连接') : '等待数据…'); _tN(g['#gb-rj-st']).nodeValue = g['#gb-rj-st']._t; }
+        if (g['#gb-rj-st']._c !== (锐.错误 || (ov && ov.status !== 'connected') ? '#ff4c00' : '#18A058')) { g['#gb-rj-st']._c = 锐.错误 || (ov && ov.status !== 'connected') ? '#ff4c00' : '#18A058'; g['#gb-rj-st'].style.color = g['#gb-rj-st']._c; }
+        if (g['#gb-rj-ping']._v !== 锐.延迟) { g['#gb-rj-ping']._v = 锐.延迟; _tN(g['#gb-rj-ping']).nodeValue = 锐.延迟 === null ? '--（停留在官方概览页时自动获取）' : `${锐.延迟.toFixed(1)} ms`; }
+        if (g['#gb-rj-loss']._v !== (锐.延迟 === null ? -1 : 锐.丢包)) { g['#gb-rj-loss']._v = 锐.延迟 === null ? -1 : 锐.丢包; _tN(g['#gb-rj-loss']).nodeValue = 锐.延迟 === null ? '' : `丢包 ${锐.丢包}%`; }
+        if (g['#gb-rj-conn']._t !== (ov ? `${ov.conntrack_count} / ${ov.conntrack_max}` : '--')) { g['#gb-rj-conn']._t = ov ? `${ov.conntrack_count} / ${ov.conntrack_max}` : '--'; _tN(g['#gb-rj-conn']).nodeValue = g['#gb-rj-conn']._t; }
+        if (g['#gb-rj-on']._t !== (ov ? ov.online_users : '--')) { g['#gb-rj-on']._t = ov ? ov.online_users : '--'; _tN(g['#gb-rj-on']).nodeValue = g['#gb-rj-on']._t; }
+        if (g['#gb-rj-ch']._t !== (锐.信道文 || '--')) { g['#gb-rj-ch']._t = 锐.信道文 || '--'; _tN(g['#gb-rj-ch']).nodeValue = g['#gb-rj-ch']._t; }
+        if (g['#gb-rj-cpu']._t !== (ov ? ov.cpuutil : '--')) { g['#gb-rj-cpu']._t = ov ? ov.cpuutil : '--'; _tN(g['#gb-rj-cpu']).nodeValue = g['#gb-rj-cpu']._t; }
+        if (g['#gb-rj-run']._v !== (ov ? (+ov.runtime || 0) | 0 : -1)) { g['#gb-rj-run']._v = ov ? (+ov.runtime || 0) | 0 : -1; _tN(g['#gb-rj-run']).nodeValue = g['#gb-rj-run']._v < 0 ? '--' : fOT(g['#gb-rj-run']._v); }
         画延迟图(g['#gb-rj-pcv']);
       }
       const _RJ_PORT_SVG = `<svg viewBox="0 0 100 100" width="45" height="45"><rect x="15" y="15" width="70" height="65" rx="5" fill="#cfd8dc" stroke="#90a4ae" stroke-width="4"/><path d="M 25,25 L 75,25 L 75,60 L 60,60 L 60,75 L 40,75 L 40,60 L 25,60 Z" fill="#263238"/><g fill="#ffca28"><rect x="30" y="25" width="2.5" height="18"/><rect x="35" y="25" width="2.5" height="18"/><rect x="40" y="25" width="2.5" height="18"/><rect x="45" y="25" width="2.5" height="18"/><rect x="52.5" y="25" width="2.5" height="18"/><rect x="57.5" y="25" width="2.5" height="18"/><rect x="62.5" y="25" width="2.5" height="18"/><rect x="67.5" y="25" width="2.5" height="18"/></g><circle cx="21" cy="73" r="3.5" fill="#4caf50"/><circle cx="79" cy="73" r="3.5" fill="#ffb300"/></svg>`;
@@ -783,7 +771,7 @@ function 记总速率图(u, d) {
           if (nowMs >= S.Force_MS && !S._RST) {
             doSettle(nowMs);
           } else if (nowMs >= S.Warn_MS && !document.getElementById('gb-w-bnr')) {
-            const bd = document.getElementById('zte-geek-board');
+            const bd = S.bd || document.getElementById('zte-geek-board');
             if (bd) {
               const bn = document.createElement('div'); bn.id = 'gb-w-bnr';
               bn.style.cssText = 'background:#fff3cd;color:#856404;padding:10px 15px;margin-bottom:10px;border-radius:6px;border-left:5px solid #ffc107;font-weight:bold;font-size:13px;display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;';
@@ -798,10 +786,10 @@ function 记总速率图(u, d) {
         S.aWd = (S.wTotDn - (S.lwTD || S.wTotDn)) / (CONFIG.wanRefreshInterval << 3); S.lwTD = S.wTotDn;
         let rUp = calcStageRatio(S.wTotUp, LUp, hpU), rDn = calcStageRatio(S.wTotDn, LDn, hpD);
         S.cRT = `<span style="font-weight: bold;"><span style="color: ${rUp > 1.5 ? '#ff4c00' : (rUp > 1.15 ? '#FF9800' : '#4CAF50')};">${(rUp * 100).toFixed(2)}%</span>，<span style="color: ${rDn > 1.5 ? '#ff4c00' : (rDn > 1.15 ? '#FF9800' : '#4CAF50')};">${(rDn * 100).toFixed(2)}%</span></span>`;
-        if (document.getElementById('gb-ratio-display')) document.getElementById('gb-ratio-display').innerHTML = S.cRT;
+        if (S.bd?._g['#gb-ratio-display']) S.bd._g['#gb-ratio-display'].innerHTML = S.cRT;
     }
-    if (document.getElementById('gege-global-overlay')?.style.display !== 'block') return; // 锐捷版仅悬浮舱：面板收起时只记账、不碰官方页面 DOM
-        let bd = document.getElementById('zte-geek-board');
+    if ((S.ol && S.ol.parentNode ? S.ol : (S.ol = document.getElementById('gege-global-overlay')))?.style.display !== 'block') return; // 锐捷版仅悬浮舱：面板收起时只记账、不碰官方页面 DOM
+        let bd = S.bd || document.getElementById('zte-geek-board');
     if (!bd) {
       bd = document.createElement('div');
       bd.id = 'zte-geek-board';
@@ -840,16 +828,19 @@ function 记总速率图(u, d) {
                 pinBtn.classList.toggle('active', S.isPinned);
             };
         }
+        S.bd = bd;
     }
-    const ol = document.getElementById('gege-global-overlay'),
+    const ol = S.ol && S.ol.parentNode ? S.ol : (S.ol = document.getElementById('gege-global-overlay')),
       iPO = ol && ol.style.display === 'block',
       aC = iPO ? ol : document;
     requestAnimationFrame(() => {
     if (iPO) {
-      const ac = document.getElementById('gege-board-anchor');
-      if (ac && bd.nextSibling !== ac) ac.parentNode.insertBefore(bd, ac);
+      if (bd.parentNode !== ol.firstChild) {
+        const ac = document.getElementById('gege-board-anchor');
+        if (ac && bd.nextSibling !== ac) ac.parentNode.insertBefore(bd, ac);
+      }
     }
-    else {
+    else if (!bd.parentNode) {
       const mn = document.querySelector('.el-table') || document.querySelector('.config-item')?.closest('div') || document.querySelector('.main-content');
       if (mn && bd.parentNode !== mn.parentNode) mn.parentNode.insertBefore(bd, mn);
     }
@@ -860,9 +851,8 @@ function 记总速率图(u, d) {
     }
       if (!S.oDC || S._domRebuilt || S._lastPanelState !== iPO) {
         S.oDC = Object.create(null);
-        let gI = aC.getElementsByClassName('gege-list-item');
-        for (let n of gI) {
-          let m = n.getAttribute('data-gege-mac');
+        for (const n of aC.getElementsByClassName('gege-list-item')) {
+          const m = n.getAttribute('data-gege-mac');
           if (m) S.oDC[m] = n;
         }
         S._domRebuilt = false;
@@ -885,8 +875,8 @@ function 记总速率图(u, d) {
         setText('#gb-int-down-vol', `🔽 ${fV(hpD)}`);
         setText('#gb-abs-up-vol', `🔼 ${fV(abU)}`);
         setText('#gb-abs-down-vol', `🔽 ${fV(abD)}`);
-        setText('#gb-perc-up', `🔼 ${((sU * 100) / (wU || Infinity) || 0).toFixed(1)}%`);
-        setText('#gb-perc-down', `🔽 ${((sD * 100) / (wD || Infinity) || 0).toFixed(1)}%`);
+        if (g['#gb-perc-up'] && g['#gb-perc-up']._v !== (wU > 0 ? ((sU * 1000 / wU + .5) | 0) : 0)) { g['#gb-perc-up']._v = wU > 0 ? ((sU * 1000 / wU + .5) | 0) : 0; _tN(g['#gb-perc-up']).nodeValue = `🔼 ${(g['#gb-perc-up']._v / 10) | 0}.${g['#gb-perc-up']._v % 10}%`; }
+        if (g['#gb-perc-down'] && g['#gb-perc-down']._v !== (wD > 0 ? ((sD * 1000 / wD + .5) | 0) : 0)) { g['#gb-perc-down']._v = wD > 0 ? ((sD * 1000 / wD + .5) | 0) : 0; _tN(g['#gb-perc-down']).nodeValue = `🔽 ${(g['#gb-perc-down']._v / 10) | 0}.${g['#gb-perc-down']._v % 10}%`; }
         画总速率图(bd);
         画锐行(bd);
                 if (g['#gb-ratio-display']) {
@@ -917,21 +907,25 @@ function 记总速率图(u, d) {
             rRs = lRs; cS.dbC = ((cS.dbC || 0) + 1) & 7; // 憋住不闪，压力槽+1
           } else { cS.dbC = 0; cS.lRs = rRs; } // 压力爆表或正常滑动，放行并归零
         }
-        (cache.logo ??= it.querySelector('.dev-logo')).innerHTML = getIconSvg(rRs, !rRs) + (cC.rate ? `<div style="font-size:10.5px;color:#999;font-family:Consolas;margin-top:2px;">${cC.rate}M</div>` : '');
+        if (cache.lgA !== rRs || cache.lgB !== cC.rate) {
+          cache.lgA = rRs; cache.lgB = cC.rate;
+          (cache.logo ??= it.querySelector('.dev-logo')).innerHTML = getIconSvg(rRs, !rRs) + (cC.rate ? `<div style="font-size:10.5px;color:#999;font-family:Consolas;margin-top:2px;">${cC.rate}M</div>` : '');
+        }
 
-        let hqU = Math.max(0, (cS.lU || 0) - (cS.uB || 0));
-        let hqD = Math.max(0, (cS.lD || 0) - (cS.dB || 0));
-        if ((cache.timeNode ??= it.querySelector('.gege-online-time'))) _tN(cache.timeNode).nodeValue = cS.onS > 0 ? '在线：' + fOT(cS.onS) : '';
+        const hqU = Math.max(0, (cS.lU || 0) - (cS.uB || 0)), hqD = Math.max(0, (cS.lD || 0) - (cS.dB || 0));
+        if (cache.kOn !== (cS.onS | 0) && (cache.timeNode ??= it.querySelector('.gege-online-time'))) { cache.kOn = cS.onS | 0; _tN(cache.timeNode).nodeValue = cS.onS > 0 ? '在线：' + fOT(cS.onS) : ''; }
         const cB = cache.connBox ??= it.querySelector('.gege-conn-box'), cp = cC.conn * 锐.连接比;
         if (cB) {
-          (cache.cnV ??= cB.querySelector('.v-cn')).textContent = `连接 ${cC.conn}`;
-          (cache.cnP ??= cB.querySelector('.v-cp')).textContent = `${cp.toFixed(1)}%`;
-          (cache.cnB ??= cB.querySelector('.gege-conn-bar-inner')).style.width = `${Math.min(cp, 100)}%`;
+          if (cache.cnK !== cC.conn) { cache.cnK = cC.conn; (cache.cnV ??= _tN(cB.querySelector('.v-cn'))).nodeValue = `连接 ${cC.conn}`; }
+          if (cache.cpK !== ((cp * 10 + .5) | 0)) { cache.cpK = (cp * 10 + .5) | 0; (cache.cnP ??= _tN(cB.querySelector('.v-cp'))).nodeValue = `${(cache.cpK / 10) | 0}.${cache.cpK % 10}%`; (cache.cnB ??= cB.querySelector('.gege-conn-bar-inner')).style.width = `${cp > 100 ? 100 : cp}%`; }
         }
 
         const dI = cache.devIntro ??= it.querySelector('.dev-intro');
-        let rN = dI && (cache.rssiNode ??= dI.querySelector('.gege-rssi'));
-        if (rN) { let p = cC.rssi ? Math.round((cC.rssi + 93 - (cC.iface === '2.4G' ? 锐.衰减 : 0)) * 2 - 37) : 0; rN.innerHTML = cC.rssi ? `<span style="color:${p < 0?'#ff4c00':'inherit'}">${p}%</span>, ${cC.rssi}` : escapeHTML(cC.ssid); }
+        if (dI && cache.rssiK !== (cC.rssi || cC.ssid) && (cache.rssiNode ??= dI.querySelector('.gege-rssi'))) {
+          cache.rssiK = cC.rssi || cC.ssid;
+          const p = cC.rssi ? Math.round((cC.rssi + 93 - (cC.iface === '2.4G' ? 锐.衰减 : 0)) * 2 - 37) : 0;
+          cache.rssiNode.innerHTML = cC.rssi ? `<span style="color:${p < 0?'#ff4c00':'inherit'}">${p}%</span>, ${cC.rssi}` : escapeHTML(cC.ssid);
+        }
         if (dI) {
           if (!(cache.upBox ??= dI.querySelector('.gege-up-box'))) {
             cache.upBox = document.createElement('div'); cache.upBox.className = 'gege-up-box';
@@ -939,7 +933,7 @@ function 记总速率图(u, d) {
             dI.appendChild(cache.upBox);
           }
           if (cache.vIU !== cS.intUp || cache.vOU !== cC.offUp) { cache.vIU = cS.intUp; cache.vOU = cC.offUp; (cache.upVol ??= _tN(cache.upBox.querySelector('.v-vol'))).nodeValue = fVD(cS.intUp, cC.offUp); }
-          if (cache.kU !== ((hqU * inv_tot_cU * 10 + .5) | 0)) { cache.kU = (hqU * inv_tot_cU * 10 + .5) | 0; (cache.upPct ??= _tN(cache.upBox.querySelector('.v-pct'))).nodeValue = `${(cache.kU / 10) | 0}.${cache.kU % 10}%`; (cache.upBar ??= cache.upBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${hqU * inv_tot_cU > 100 ? 1 : hqU * inv_tot_cU * 0.01})`; }
+          if (cache.kU !== ((hqU * inv_tot_cU * 10 + .5) | 0)) { cache.kU = (hqU * inv_tot_cU * 10 + .5) | 0; (cache.upPct ??= _tN(cache.upBox.querySelector('.v-pct'))).nodeValue = `${(cache.kU / 10) | 0}.${cache.kU % 10}%`; (cache.upBar ??= cache.upBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${cache.kU > 1000 ? 1 : cache.kU * .001})`; }
         }
         
         if ((cache.info ??= it.querySelector('.info'))) {
@@ -961,25 +955,24 @@ function 记总速率图(u, d) {
             cache.info.appendChild(cache.rBox);
           }
           
-          const pt = CONFIG.portMap[cC.iface] || cC.iface || "未知";
-          if (cache.pt !== pt) { cache.pt = pt; (cache.rBoxPort ??= _tN(cache.rBox.querySelector('.v-port'))).nodeValue = pt; }
+          if (cache.pt !== cC.iface) { cache.pt = cC.iface; (cache.rBoxPort ??= _tN(cache.rBox.querySelector('.v-port'))).nodeValue = CONFIG.portMap[cC.iface] || cC.iface || "未知"; }
           if (cache.qU !== hqU || cache.qD !== hqD) {
             if (cache.qU !== hqU) { cache.qU = hqU; (cache.rBoxUp ??= _tN(cache.rBox.querySelector('.v-interval .c-up'))).nodeValue = '' + fSV(hqU); }
             if (cache.qD !== hqD) { cache.qD = hqD; (cache.rBoxDn ??= _tN(cache.rBox.querySelector('.v-interval .c-down'))).nodeValue = '' + fSV(hqD); }
-            const bR = (hqU + hqD) > 0 ? (hqU * 100 / (hqU + hqD)) : 0, kB = (bR * 10 + .5) | 0;
+            const kB = hqU + hqD > 0 ? ((hqU * 1000 / (hqU + hqD) + .5) | 0) : 0;
             let tC = "", tCol;
             if (CONFIG.calcMode === 1) {
-              const rt = hqD > 0 ? (hqU / hqD) : (hqU > 0 ? Infinity : 0);
-              if (rt > CONFIG.ratioExtremeUp) { tCol = '#ff4c00'; tC = (rt === Infinity ? '∞' : rt.toFixed(2)) + '⚠️'; }
-              else if (rt > CONFIG.ratioWarnUp) { tCol = '#ff4c00'; tC = (rt * 100).toFixed(1) + '%'; }
-              else if (rt > CONFIG.ratioExtremeDown) { tCol = '#0059fa'; tC = (rt * 100).toFixed(1) + '%'; }
-              else { tCol = '#0059fa'; const rRt = hqU > 0 ? (hqD / hqU) : (hqD > 0 ? Infinity : 0); tC = (rRt === Infinity ? '∞' : rRt.toFixed(1)) + 'x'; }
+              let rt = hqD > 0 ? (hqU / hqD) : (hqU > 0 ? Infinity : 0);
+              if (rt > CONFIG.ratioExtremeUp) { tCol = '#ff4c00'; tC = (rt === Infinity ? '∞' : (rt = (rt * 100 + .5) | 0, `${(rt / 100) | 0}${P2[rt % 100]}`)) + '⚠️'; }
+              else if (rt > CONFIG.ratioWarnUp) { tCol = '#ff4c00'; rt = (rt * 1000 + .5) | 0; tC = `${(rt / 10) | 0}.${rt % 10}%`; }
+              else if (rt > CONFIG.ratioExtremeDown) { tCol = '#0059fa'; rt = (rt * 1000 + .5) | 0; tC = `${(rt / 10) | 0}.${rt % 10}%`; }
+              else { tCol = '#0059fa'; rt = hqU > 0 ? (hqD / hqU) : (hqD > 0 ? Infinity : 0); tC = (rt === Infinity ? '∞' : (rt = (rt * 10 + .5) | 0, `${(rt / 10) | 0}.${rt % 10}`)) + 'x'; }
             } else {
-              tCol = bR > CONFIG.ratioThreshold ? '#ff4c00' : '#0059fa';
+              tCol = hqU * 100 > CONFIG.ratioThreshold * (hqU + hqD) ? '#ff4c00' : '#0059fa';
               tC = `${(kB / 10) | 0}.${kB % 10}%`;
             }
             if (cache.kC !== tC || cache.kCol !== tCol) { cache.kC = tC; cache.kCol = tCol; _tN(cache.rtPct ??= cache.rBox.querySelector('.v-rt-pct')).nodeValue = tC; cache.rtPct.style.color = tCol; }
-            if (cache.kB !== kB) { cache.kB = kB; (cache.rBoxBar ??= cache.rBox.querySelector('.gege-ratio-bar-inner')).style.transform = `scaleX(${bR > 100 ? 1 : bR * 0.01})`; }
+            if (cache.kB !== kB) { cache.kB = kB; (cache.rBoxBar ??= cache.rBox.querySelector('.gege-ratio-bar-inner')).style.transform = `scaleX(${kB > 1000 ? 1 : kB * .001})`; }
           }
                     
           if (!(cache.dBox ??= cache.info.querySelector('.gege-down-box'))) {
@@ -988,7 +981,7 @@ function 记总速率图(u, d) {
             cache.info.appendChild(cache.dBox);
           }
           if (cache.vID !== cS.intDn || cache.vOD !== cC.offDn) { cache.vID = cS.intDn; cache.vOD = cC.offDn; (cache.dBoxVol ??= _tN(cache.dBox.querySelector('.v-vol'))).nodeValue = fVD(cS.intDn, cC.offDn); }
-          if (cache.kD !== (((cC.offDn || 0) * inv_tOD * 10 + .5) | 0)) { cache.kD = ((cC.offDn || 0) * inv_tOD * 10 + .5) | 0; (cache.dBoxPct ??= _tN(cache.dBox.querySelector('.v-pct'))).nodeValue = `${(cache.kD / 10) | 0}.${cache.kD % 10}%`; (cache.dBoxBar ??= cache.dBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${(cC.offDn || 0) * inv_tOD > 100 ? 1 : (cC.offDn || 0) * inv_tOD * 0.01})`; }
+          if (cache.kD !== (((cC.offDn || 0) * inv_tOD * 10 + .5) | 0)) { cache.kD = ((cC.offDn || 0) * inv_tOD * 10 + .5) | 0; (cache.dBoxPct ??= _tN(cache.dBox.querySelector('.v-pct'))).nodeValue = `${(cache.kD / 10) | 0}.${cache.kD % 10}%`; (cache.dBoxBar ??= cache.dBox.querySelector('.zte-thin-bar-inner')).style.transform = `scaleX(${cache.kD > 1000 ? 1 : cache.kD * .001})`; }
         }
         
         if ((cache.speed ??= it.querySelector('.speed'))) {
@@ -1001,9 +994,9 @@ function 记总速率图(u, d) {
           const bU = cache.bU ??= cache.enh.querySelector('.zte-bar-up'),
               bD = cache.bD ??= cache.enh.querySelector('.zte-bar-down');
           
-          if (cache.kPU !== ((cC.upRate * inv_sU * 10 + .5) | 0)) { cache.kPU = (cC.upRate * inv_sU * 10 + .5) | 0; bU.style.setProperty('--p-up', cC.upRate * inv_sU > 100 ? 1 : cC.upRate * inv_sU * 0.01); (cache.bUPct ??= _tN(bU.querySelector('.v-pct'))).nodeValue = `${(cache.kPU / 10) | 0}.${cache.kPU % 10}%`; }
+          if (cache.kPU !== ((cC.upRate * inv_sU * 10 + .5) | 0)) { cache.kPU = (cC.upRate * inv_sU * 10 + .5) | 0; bU.style.setProperty('--p-up', cache.kPU > 1000 ? 1 : cache.kPU * .001); (cache.bUPct ??= _tN(bU.querySelector('.v-pct'))).nodeValue = `${(cache.kPU / 10) | 0}.${cache.kPU % 10}%`; }
           if (cache.rU !== cC.upRate) { cache.rU = cC.upRate; (cache.bUVal ??= _tN(bU.querySelector('.v-val'))).nodeValue = `🔼 ${fBy(cC.upRate)}`; }
-          if (cache.kPD !== ((cC.dnRate * inv_sD * 10 + .5) | 0)) { cache.kPD = (cC.dnRate * inv_sD * 10 + .5) | 0; bD.style.setProperty('--p-down', cC.dnRate * inv_sD > 100 ? 1 : cC.dnRate * inv_sD * 0.01); (cache.bDPct ??= _tN(bD.querySelector('.v-pct'))).nodeValue = `${(cache.kPD / 10) | 0}.${cache.kPD % 10}%`; }
+          if (cache.kPD !== ((cC.dnRate * inv_sD * 10 + .5) | 0)) { cache.kPD = (cC.dnRate * inv_sD * 10 + .5) | 0; bD.style.setProperty('--p-down', cache.kPD > 1000 ? 1 : cache.kPD * .001); (cache.bDPct ??= _tN(bD.querySelector('.v-pct'))).nodeValue = `${(cache.kPD / 10) | 0}.${cache.kPD % 10}%`; }
           if (cache.rD !== cC.dnRate) { cache.rD = cC.dnRate; (cache.bDVal ??= _tN(bD.querySelector('.v-val'))).nodeValue = `🔽 ${fBy(cC.dnRate)}`; }
           let clU = (S.aWu * 0.1) || 0; if (clU < 512000) clU = 512000;
           let clD = (S.aWd * 0.125) || 0;
@@ -1019,8 +1012,8 @@ function 记总速率图(u, d) {
     try {
       let h2 = [], h5 = [], hX = [], hW = [], join = 0;
       for (const m in cI) {
-        const d = cI[m], oS = S.cls[m]?.onS || 0, tS = fOT(oS), ifc = d.iface;
-        let htm = `<div class="col-md-12 col-xs-12 config-item gege-list-item${window.gegeRenderedMacs.size && !window.gegeRenderedMacs.has(m) ? (++join, ' gege-dev-new') : ''}" data-gege-mac="${m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; min-width: 50px; margin-right: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;"><div style="display: flex; justify-content: space-between; align-items: baseline; width: 95%;"><div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; margin-right: 8px;">${escapeHTML(d.name)}</div><div class="gege-rssi" style="font-size: 12px; font-weight: bold; color: #666; font-family: Consolas; white-space: nowrap; flex-shrink: 0;"></div></div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${oS > 0 ? '在线：' + tS : ''}</div><div class="gege-conn-box"><div class="gege-ratio-top"><span class="v-cn"></span><span class="v-cp"></span></div><div class="gege-conn-bar"><div class="gege-conn-bar-inner"></div></div></div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(d.ip)}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`;
+        const d = cI[m], ifc = d.iface;
+        const htm = `<div class="col-md-12 col-xs-12 config-item gege-list-item${window.gegeRenderedMacs.size && !window.gegeRenderedMacs.has(m) ? (++join, ' gege-dev-new') : ''}" data-gege-mac="${m}"><div class="config-item-box" style="display: flex; align-items: stretch;"><div class="col-md-5 col-xs-7 logo" style="width: 33%; display: flex; flex-direction: row; align-items: center;"><div class="dev-logo" style="width: 50px; min-width: 50px; margin-right: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center;"></div><div class="dev-intro" style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: 100px;"><div style="display: flex; justify-content: space-between; align-items: baseline; width: 95%;"><div class="dev-name" style="font-weight: bold; color: #333; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; margin-right: 8px;">${escapeHTML(d.name)}</div><div class="gege-rssi" style="font-size: 12px; font-weight: bold; color: #666; font-family: Consolas; white-space: nowrap; flex-shrink: 0;"></div></div><div class="gege-online-time" style="color: #999; font-size: 12px; font-family: Consolas; margin-top: 4px;">${S.cls[m]?.onS > 0 ? '在线：' + fOT(S.cls[m].onS) : ''}</div><div class="gege-conn-box"><div class="gege-ratio-top"><span class="v-cn"></span><span class="v-cp"></span></div><div class="gege-conn-bar"><div class="gege-conn-bar-inner"></div></div></div></div></div><div class="col-md-4 col-xs-5 info" style="width: 27%; display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eee;"><div class="dev-ip" style="color: #666; font-family: Consolas;">${escapeHTML(d.ip)}</div><div class="dev-number grey" style="color: #999; font-size: 12px; font-family: Consolas;">MAC：${m}</div></div><div class="col-md-3 col-xs-12 speed" style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding: 0 10px;"></div></div></div>`;
         if (ifc === '有线') hW.push(htm);
         else if (ifc === '5G') h5.push(htm);
         else if (ifc === '2.4G') h2.push(htm);
@@ -1056,11 +1049,8 @@ function 记总速率图(u, d) {
     document.body.appendChild(b);
   };
   window.gegeTogglePanel = function (fS = null) {
-    let o = document.getElementById('gege-global-overlay'),
-      iCO =
-      o && o.style.display === 'block',
-      tS = fS !== null ? fS : !iCO;
-    if (!tS) {
+    let o = document.getElementById('gege-global-overlay');
+    if (!(fS !== null ? fS : !(o && o.style.display === 'block'))) {
       if (o) { o.style.display = 'none'; o.querySelector('#zte-geek-board')?.classList.remove('gb-in', 'gb-out', 'gb-f0', 'gb-f1'); for (const el of o.querySelectorAll('.gege-dev-new')) el.classList.remove('gege-dev-new'); }
       return;
     }

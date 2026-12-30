@@ -1,4 +1,4 @@
-let bd = document.getElementById('zte-geek-board');
+let bd = S.bd || document.getElementById('zte-geek-board');
     if (!bd) {
       bd = document.createElement('div');
       bd.id = 'zte-geek-board';

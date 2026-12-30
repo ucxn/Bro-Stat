@@ -3,19 +3,10 @@ if (lanValid) S.lastCI = cI;
         cI = S.lastCI || Object.create(null);
         for (const k in cI) { cSU += cI[k].upRate || 0; cSD += cI[k].dnRate || 0; }
       }
-      let ol = document.getElementById('gege-global-overlay'),
-        cM = Object.keys(
-          cI),
-        iD = lanValid && (window.gegeForceUIRedraw || (cM.length !== window.gegeRenderedMacs.size));
-      if (!iD && cM.length > 0) {
-        for (let i = 0; i <
-          cM.length; i++) {
-          if (!window.gegeRenderedMacs.has(cM[i])) {
-            iD = !0;
-            break;
-          }
-        }
-      }
+      const ol = S.ol && S.ol.parentNode ? S.ol : (S.ol = document.getElementById('gege-global-overlay'));
+      let cN = 0, iD = lanValid && window.gegeForceUIRedraw;
+      for (const m in cI) { cN++; if (lanValid && !iD && !window.gegeRenderedMacs.has(m)) iD = !0; }
+      if (lanValid && cN !== window.gegeRenderedMacs.size) iD = !0;
       if (iD) {
         for (const m in S.cls) if (!cI[m]) {
           let ms = lanNow - S.cls[m].lUT;
@@ -25,10 +16,9 @@ if (lanValid) S.lastCI = cI;
           S.cls[m].upR = S.cls[m].dnR = 0;
         }
       }
-      if (ol && ol.style.display === 'block' && (iD || !ol.querySelector('.gege-list-item'))) {
+      if (ol && ol.style.display === 'block' && (iD || (cN > 0 && !ol.firstChild))) {
         bVD(ol, cI); // [解耦] 将洗净去重后的 cI 字典传给画板
-        window.gegeRenderedMacs = new Set(
-          cM);
+        window.gegeRenderedMacs.clear(); for (const m in cI) window.gegeRenderedMacs.add(m);
         window.gegeForceUIRedraw = !1;
       }
             if (wanValid && !S.wLT) {

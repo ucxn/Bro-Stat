@@ -236,49 +236,46 @@ const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&q
     wMaxU: 0, wMaxD: 0, wMinU: Infinity, wMinD: Infinity, 图表拖: null, 图表待画: 0,
     // 以下原本运行中才陆续追加；一次写全，S 的形状从头到尾不变。原先靠 ??= 或 === undefined 判断的给 undefined，会写小数的给 0；高频数值用 -1 哨兵防退化为 Tagged
     wLT: 0, wZEU: 0, wZED: 0, wZEUC: 0, wZEDC: 0, oWD: 0, bWU: -1, bWD: -1, lRU: -1, lRD: -1, lTU: -1, lTD: -1, dWU: 0, dWD: 0, 
-    dTU: 0, dTD: 0, zCU: 0, zCD: 0, rTick: 0, haTick: 0, cRT: '', oDC: null, _domRebuilt: !1, snap: undefined, snapLoaded: !1, calcTime: null
+    dTU: 0, dTD: 0, zCU: 0, zCD: 0, rTick: 0, haTick: 0, cRT: '', oDC: null, _domRebuilt: !1, _lastPanelState: null, bd: null, ol: null, _xqMiss: 0, _href: '', _stk: '', snap: undefined, snapLoaded: !1, calcTime: null
   };
   window.__gIsF = !1;
   const 版本号 = (typeof GM_info !== 'undefined' && GM_info.script?.version) || '环境不支持获取版本号';
 
   function fB(bps) {
-		if (bps > 1e9) return `${(bps * 1e-6).toFixed(1)} Mbit/s`;
-        if (bps > 1e6) return `${(bps * 1e-6).toFixed(2)} Mbps`;
-        if (bps > 1e3) return `${(bps * 1e-3).toFixed(1)} kbps`;
-        return `${Math.round(bps)} bps`;
+		if (bps > 1e9) return `${((bps = (bps * 1e-5 + .5) | 0) / 10) | 0}.${bps % 10} Mbit/s`;
+        if (bps > 1e6) return `${((bps = (bps * 1e-4 + .5) | 0) / 100) | 0}${P2[bps % 100]} Mbps`;
+        if (bps > 1e3) return `${((bps = (bps * 1e-2 + .5) | 0) / 10) | 0}.${bps % 10} kbps`;
+        return `${(bps + .5) | 0} bps`;
     }
 const F_ARR = ['0', '[1/16]', '[2/16]', '[3/16]', '[1/4]', '[5/16]', '[6/16]', '[7/16]', '[4/8]', '[9/16]', '[10/16]', '[11/16]', '[3/4]', '[13/16]', '[14/16]', '[15/16]', '[1]'];
 function fBy(bps) {
         if (bps === 0) return '0  B';
-        if (bps > 8388608) return `${(bps * 1.1920928955078125e-7).toFixed(2)} MiB/s`;
-        return bps < 8602
-            ? ((bps * 0.002 | 0) === bps * 0.002 && bps < 8001
-                ? `${F_ARR[bps * 0.002]} kB/s`
-                : `${(bps * 0.000125).toFixed(2)} kB/s`)
-            : `${(bps * 0.0001220703125).toFixed(1)} K/s`;
+        if (bps > 8388608) return `${((bps = (bps * 1.1920928955078125e-5 + .5) | 0) / 100) | 0}${P2[bps % 100]} MiB/s`;
+        if (bps < 8602) return (bps * 0.002 | 0) === bps * 0.002 && bps < 8001 ? `${F_ARR[bps * 0.002]} kB/s` : `${((bps = (bps * 0.0125 + .5) | 0) / 100) | 0}${P2[bps % 100]} kB/s`;
+        return `${((bps = (bps * 0.001220703125 + .5) | 0) / 10) | 0}.${bps % 10} K/s`;
     }
 
   function fV(bits) {
-        if (bits >= 8589934592) return `${(bits / 8589934592).toFixed(4)} GiB`;
-        if (bits > 8388608) return `${(bits / 8388608).toFixed(4)} MiB`;
-        if (bits > 8192) return `${(bits / 8192).toFixed(3)} KiB`;
-        return `${Math.round(bits / 8)} B`;
+        if (bits >= 8589934592) return `${((bits = (bits * 1.1641532182693481e-6 + .5) | 0) / 10000) | 0}${p4(bits % 10000)} GiB`;
+        if (bits > 8388608) return `${((bits = (bits * 1.1920928955078125e-3 + .5) | 0) / 10000) | 0}${p4(bits % 10000)} MiB`;
+        if (bits > 8192) return `${((bits = (bits * 0.1220703125 + .5) | 0) / 1000) | 0}${p3(bits % 1000)} KiB`;
+        return `${(bits * 0.125 + .5) | 0} B`;
     }
 
   function fVD(bitsIntegral, bitsOfficial) {
-        if (bitsIntegral > 8796093022208) return `${(bitsOfficial / 8796093022208).toFixed(4)} | ${(bitsIntegral / 8796093022208).toFixed(4)} TiB`;
-        if (bitsIntegral > 83886080000) return `${(bitsOfficial / 8589934592).toPrecision(5)} | ${(bitsIntegral / 8589934592).toPrecision(5)} GiB`;
-        if (bitsIntegral > 8388608000) return `${(bitsOfficial / 8388608).toFixed(1)} | ${(bitsIntegral / 8388608).toFixed(1)} MiB`;
-        if (bitsIntegral > 8388608) return `${(bitsOfficial / 8388608).toFixed(3)} | ${(bitsIntegral / 8388608).toFixed(3)} MiB`;
-        if (bitsIntegral > 8192) return `${(bitsOfficial / 8192).toFixed(2)} | ${(bitsIntegral / 8192).toFixed(2)} KiB`;
-        return `${Math.round(bitsOfficial / 8)} | ${Math.round(bitsIntegral / 8)} B`;}
+        if (bitsIntegral > 8796093022208) return `${((bitsOfficial = (bitsOfficial * 1.1368683772161603e-9 + .5) | 0) / 10000) | 0}${p4(bitsOfficial % 10000)} | ${((bitsIntegral = (bitsIntegral * 1.1368683772161603e-9 + .5) | 0) / 10000) | 0}${p4(bitsIntegral % 10000)} TiB`;
+        if (bitsIntegral > 83886080000) return `${(bitsOfficial * 1.1641532182693481e-10).toPrecision(5)} | ${(bitsIntegral * 1.1641532182693481e-10).toPrecision(5)} GiB`;
+        if (bitsIntegral > 8388608000) return `${((bitsOfficial = (bitsOfficial * 1.1920928955078125e-6 + .5) | 0) / 10) | 0}.${bitsOfficial % 10} | ${((bitsIntegral = (bitsIntegral * 1.1920928955078125e-6 + .5) | 0) / 10) | 0}.${bitsIntegral % 10} MiB`;
+        if (bitsIntegral > 8388608) return `${((bitsOfficial = (bitsOfficial * 1.1920928955078125e-4 + .5) | 0) / 1000) | 0}${p3(bitsOfficial % 1000)} | ${((bitsIntegral = (bitsIntegral * 1.1920928955078125e-4 + .5) | 0) / 1000) | 0}${p3(bitsIntegral % 1000)} MiB`;
+        if (bitsIntegral > 8192) return `${((bitsOfficial = (bitsOfficial * 0.01220703125 + .5) | 0) / 100) | 0}${P2[bitsOfficial % 100]} | ${((bitsIntegral = (bitsIntegral * 0.01220703125 + .5) | 0) / 100) | 0}${P2[bitsIntegral % 100]} KiB`;
+        return `${(bitsOfficial * 0.125 + .5) | 0} | ${(bitsIntegral * 0.125 + .5) | 0} B`;}
 
   function fSV(bits) {
-    if (bits >= 84607500288) return `${(bits / 8589934592).toPrecision(4)}G`;
-	  if (bits > 8388608000) return `${Math.round(bits / 8388608)}M`;
-    if (bits > 8388608) return `${(bits / 8388608).toFixed(2)}M`;
-    if (bits >= 8192) return `${(bits / 8192).toFixed(1)}K`;
-    return `${Math.round(bits / 8)}B`;}
+    if (bits >= 84607500288) return (bits *= 1.1641532182693481e-10) < 10 ? `${((bits = (bits * 1000 + .5) | 0) / 1000) | 0}${p3(bits % 1000)}G` : bits < 100 ? `${((bits = (bits * 100 + .5) | 0) / 100) | 0}${P2[bits % 100]}G` : bits < 1000 ? `${((bits = (bits * 10 + .5) | 0) / 10) | 0}.${bits % 10}G` : `${(bits + .5) | 0}G`;
+	  if (bits > 8388608000) return `${(bits * 1.1920928955078125e-7 + .5) | 0}M`;
+    if (bits > 8388608) return `${((bits = (bits * 1.1920928955078125e-5 + .5) | 0) / 100) | 0}${P2[bits % 100]}M`;
+    if (bits >= 8192) return `${((bits = (bits * 0.001220703125 + .5) | 0) / 10) | 0}.${bits % 10}K`;
+    return `${(bits * 0.125 + .5) | 0}B`;}
 
   /* @BroTech-Reserved text-utils.part.js */
   /* @BroTech-Reserved cycle-time.part.js */
@@ -290,18 +287,19 @@ function fBy(bps) {
   document.head.
   appendChild(st);
   window.gegeRenderedMacs = new Set();
+  const _rIfc = new Set();
 async function rSD() {
     if (window.__gIsF) return;
     window.__gIsF = !0;
     let n;
     try {
-      let stk = location.href.match(/;stok=([a-fA-F0-9]+)/)?.[1];
-      if (!stk) return;
+      if (S._href !== location.href) { S._href = location.href; S._stk = location.href.match(/;stok=([a-fA-F0-9]+)/)?.[1] || ''; }
+      if (!S._stk) return;
       const ts = Date.now();
 
       let [dR, sR] = await Promise.all([
-        fetch(`/cgi-bin/luci/;stok=${stk}/api/misystem/devicelist?_=${ts}`).catch(e => { console.warn(e); return null; }),
-        fetch(`/cgi-bin/luci/;stok=${stk}/api/misystem/status?_=${ts}`).catch(e => { console.warn(e); return null; })
+        fetch(`/cgi-bin/luci/;stok=${S._stk}/api/misystem/devicelist?_=${ts}`).catch(e => { console.warn(e); return null; }),
+        fetch(`/cgi-bin/luci/;stok=${S._stk}/api/misystem/status?_=${ts}`).catch(e => { console.warn(e); return null; })
       ]);
 
       if (!dR || !dR.ok) return;
@@ -317,21 +315,21 @@ async function rSD() {
           rateWs = primaryWs && ('upspeed' in primaryWs) && ('downspeed' in primaryWs) ? primaryWs : null;
 
       // 小米大部分固件提供所谓的WAN速率实质为逐设备速率加和，偏差不超过+12bit（一般(-1)~(+8)bits以内）.因此不作为首选数据测量源。
-      if (!counterWs) {
+      // 负缓存：若连续 2 轮探测 xqsystem/status 均不可用或无累计字节，停止后续无效请求
+      if (!counterWs && S._xqMiss < 2) {
         try {
-          let xR = await fetch(`/cgi-bin/luci/;stok=${stk}/api/xqsystem/status?_=${ts}`);
+          let xR = await fetch(`/cgi-bin/luci/;stok=${S._stk}/api/xqsystem/status?_=${ts}`);
           if (xR.ok) {
             let xD = await xR.json(), xWs = xD?.wanStatistics || xD?.wan || null;
-            if (xWs && ('upload' in xWs) && ('download' in xWs)) counterWs = xWs;
+            if (xWs && ('upload' in xWs) && ('download' in xWs)) { counterWs = xWs; S._xqMiss = 0; }
+            else S._xqMiss++;
             if (!rateWs && xWs && ('upspeed' in xWs) && ('downspeed' in xWs)) rateWs = xWs;
-          }
-        } catch (err) { console.warn(err); }
+          } else S._xqMiss++;
+        } catch (err) { S._xqMiss++; console.warn(err); }
       }
       n = performance.now(); // devicelist 与 status 并发且设备统计混用两者，统一以整批数据就绪时间为本轮时间
-      let wanCounterValid = !!counterWs;
-
       // === 🔪 小米专属微分引擎 (求导测速 + 基准线锚定) ===
-      if (wanCounterValid) {
+      if (counterWs) {
         S.oWU = (+counterWs.upload || 0) * 8; S.oWD = (+counterWs.download || 0) * 8;
         if (S.lTU < 0) { S.bWU = S.lRU = S.oWU; S.bWD = S.lRD = S.oWD; S.lTU = S.lTD = n; } // 首次初始化，-1 哨兵保持数值槽位
         // 仅在收到真实官方累计量时，才把回退解释为路由器计数器清零。
@@ -363,7 +361,7 @@ async function rSD() {
       S.hasW2 = !1; // 多拨
       let cSU = 0, cSD = 0, cI = Object.create(null);
       if (wanRateValid) 记总速率图(cWU, cWD);
-      const sL = sD?.dev || [], sDByMac = Object.create(null), 有累计MAC = new Set();
+      const sL = sD?.dev || [], sDByMac = Object.create(null);
       if (Array.isArray(sL)) for (let idx = 0; idx < sL.length; idx++) { const mac = nM(sL[idx].mac || ''); if (mac) sDByMac[mac] = sL[idx]; }
       const dList = dD.list;
       let has0or8 = !1, has3 = !1;
@@ -378,11 +376,10 @@ async function rSD() {
         const i = dList[idx], m = nM(i.mac || "");
         if (m) {
           const x = sDByMac[m] || null, 有累计 = !!x && ('upload' in x) && ('download' in x);
-          if (有累计) 有累计MAC.add(m);
           const u = (+i.statistics?.upspeed || +x?.upspeed || 0) * 8,
             dn = (+i.statistics?.downspeed || +x?.downspeed || 0) * 8;
           cI[m] = {
-            upRate: u, dnRate: dn,
+            upRate: u, dnRate: dn, hasC: 有累计,
             iface: i.isap === 8 ? 'Mesh' : (oL ? (i.type === 1 ? '有线' : (i.type === 2 ? '2.4G' : (i.type === 3 ? '5.2G' : '5.8G'))) : (i.type === 0 ? '有线' : (i.type === 1 ? '2.4G' : (i.type === 2 ? '5.2G' : '5.8G')))),
             offUp: 有累计 ? (+x.upload || 0) * 8 : (S.cls[m]?.lU ?? 0),
             offDn: 有累计 ? (+x.download || 0) * 8 : (S.cls[m]?.lD ?? 0),
@@ -403,30 +400,29 @@ async function rSD() {
         /* @BroTech-Reserved wan-trapezoid-wakeup.part.js */
         S.wLT = n;
       }
-      if (CONFIG.readSaveData === 2 && !S.snapLoaded) { try { let sp = typeof GM_getValue !== 'undefined' ? GM_getValue('ha_snapshot') : null; S.snap = sp && sp.timestamp > (typeof GM_getValue !== 'undefined' ? (GM_getValue('gege_reset_ms', 0) || 0) : 0) ? sp : {}; if(S.snap.global) { S.wTotUp = S.wTotUp === 0 ? S.snap.global.wan_up || 0 : S.wTotUp; S.wTotDn = S.wTotDn === 0 ? S.snap.global.wan_down || 0 : S.wTotDn; S.lTotUp = S.lTotUp === 0 ? S.snap.global.lan_integral_up || 0 : S.lTotUp; S.lTotDn = S.lTotDn === 0 ? S.snap.global.lan_integral_down || 0 : S.lTotDn; } } catch(e){console.warn(e);} S.snapLoaded = !0; }
-      const 本轮刷新接口 = new Set();
+      if (CONFIG.readSaveData === 2 && !S.snapLoaded) { try { let sp = typeof GM_getValue !== 'undefined' ? GM_getValue('ha_snapshot') : null; S.snap = sp && sp.timestamp > (typeof GM_getValue !== 'undefined' ? (GM_getValue('gege_reset_ms', 0) || 0) : 0) ? sp : {}; if (S.snap.global) { S.wTotUp = S.wTotUp === 0 ? S.snap.global.wan_up || 0 : S.wTotUp; S.wTotDn = S.wTotDn === 0 ? S.snap.global.wan_down || 0 : S.wTotDn; S.lTotUp = S.lTotUp === 0 ? S.snap.global.lan_integral_up || 0 : S.lTotUp; S.lTotDn = S.lTotDn === 0 ? S.snap.global.lan_integral_down || 0 : S.lTotDn; } for (const m in S.snap.devices) if (!cI[m] && !S.cls[m]) { const d = S.snap.devices[m]; S.cls[m] = { upR: 0, dnR: 0, lUT: n, intUp: d.integral_up || 0, intDn: d.integral_down || 0, uB: -(d.up || 0), dB: -(d.down || 0), lU: undefined, lD: undefined, aR: !1, dpU: 0, dpD: 0, oU: 0, oD: 0, name: d.name || m, ip: d.ip || '', hU: new Float64Array(64), hD: new Float64Array(64), hIdx: 0, ifc: '', onS: 0, lOS: undefined, zEU: 0, zED: 0, zUC: 0, zDC: 0, haOff: undefined }; } } catch(e){console.warn(e);} S.snapLoaded = !0; }
+      _rIfc.clear();
       for (const m in cI) {
         const cC = cI[m];
         let cS = S.cls[m];
         if (!cS) {
           const spD = (CONFIG.readSaveData === 2 && S.snap && S.snap.devices && S.snap.devices[m]) || null;
-          let 有累计 = 有累计MAC.has(m);
           cS = S.cls[m] = {
             upR: cC.upRate, dnR: cC.dnRate, lUT: n,
-            intUp: 有累计 && CONFIG.readSaveData === 3 ? cC.offUp : (spD ? (spD.integral_up || 0) : 0), intDn: 有累计 && CONFIG.readSaveData === 3 ? cC.offDn : (spD ? (spD.integral_down || 0) : 0),
-            uB: 有累计 && !(CONFIG.readSaveData & 1) ? (spD ? cC.offUp - (spD.up || 0) : cC.offUp) : 0,
-            dB: 有累计 && !(CONFIG.readSaveData & 1) ? (spD ? cC.offDn - (spD.down || 0) : cC.offDn) : 0,
-            lU: 有累计 ? cC.offUp : undefined, lD: 有累计 ? cC.offDn : undefined, aR: !1, dpU: 0, dpD: 0,
-            oU: 有累计 ? cC.offUp : 0, oD: 有累计 ? cC.offDn : 0, name: spD?.name || cC.name || m, ip: cC.ip || '', hU: new Float64Array(64), hD: new Float64Array(64), hIdx: 0, ifc: cC.iface,
+            intUp: cC.hasC && CONFIG.readSaveData === 3 ? cC.offUp : (spD ? (spD.integral_up || 0) : 0), intDn: cC.hasC && CONFIG.readSaveData === 3 ? cC.offDn : (spD ? (spD.integral_down || 0) : 0),
+            uB: cC.hasC && !(CONFIG.readSaveData & 1) ? (spD ? cC.offUp - (spD.up || 0) : cC.offUp) : 0,
+            dB: cC.hasC && !(CONFIG.readSaveData & 1) ? (spD ? cC.offDn - (spD.down || 0) : cC.offDn) : 0,
+            lU: cC.hasC ? cC.offUp : undefined, lD: cC.hasC ? cC.offDn : undefined, aR: !1, dpU: 0, dpD: 0,
+            oU: cC.hasC ? cC.offUp : 0, oD: cC.hasC ? cC.offDn : 0, name: spD?.name || cC.name || m, ip: cC.ip || '', hU: new Float64Array(64), hD: new Float64Array(64), hIdx: 0, ifc: cC.iface,
             onS: 0, lOS: undefined, zEU: 0, zED: 0, zUC: 0, zDC: 0, haOff: undefined // 真实流量与环形缓冲
           };
         } else {
-          let 有累计 = 有累计MAC.has(m);
           if (cS.ifc !== cC.iface) { if (CONFIG.盲漫游) cS.aR = 2; cS.ifc = cC.iface; }
-          if (有累计) {
+          if (cC.hasC) {
             if (cS.lU === undefined || cS.lD === undefined) {
               cS.lU = cC.offUp; cS.lD = cC.offDn; cS.oU = cC.offUp; cS.oD = cC.offDn;
-              cS.uB = CONFIG.readSaveData & 1 ? 0 : cC.offUp; cS.dB = CONFIG.readSaveData & 1 ? 0 : cC.offDn;
+              cS.uB = CONFIG.readSaveData & 1 ? 0 : (CONFIG.readSaveData === 2 ? cS.uB + cC.offUp : cC.offUp);
+              cS.dB = CONFIG.readSaveData & 1 ? 0 : (CONFIG.readSaveData === 2 ? cS.dB + cC.offDn : cC.offDn);
               if (CONFIG.readSaveData === 3) { cS.intUp = cC.offUp; cS.intDn = cC.offDn; }
               cS.dpU = cS.dpD = 0; cS.aR = !1;
             } else {
@@ -453,7 +449,7 @@ async function rSD() {
               cS.lU = cC.offUp; cS.lD = cC.offDn;
             }
           }
-          if (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR) 本轮刷新接口.add(cC.iface);
+          if (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR) _rIfc.add(cC.iface);
         }
         if (cC.name && cC.name !== '未知') cS.name = cC.name; if (cC.ip) cS.ip = cC.ip;
         if (cS.lOS !== cC.onSec) { cS.onS = cC.onSec; cS.lOS = cC.onSec; }
@@ -462,7 +458,7 @@ async function rSD() {
       for (const m in cI) {
         const cC = cI[m];
         let cS = S.cls[m];
-        if (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR || 本轮刷新接口.has(cC.iface)) {
+        if (cC.upRate !== cS.upR || cC.dnRate !== cS.dnR || _rIfc.has(cC.iface)) {
           const ms = n - cS.lUT;
           /* @BroTech-Reserved lan-trapezoid-wakeup.part.js */
           cS.upR = cC.upRate; cS.dnR = cC.dnRate; cS.lUT = n;
@@ -555,52 +551,44 @@ if (typeof GM_setValue !== 'undefined' && S.rTick === 1) {
       if (S.haTick === 1) {
         try { GM_setValue('ha_snapshot', S.cSnap); } catch(e) {console.warn(e);}
     }}
-    let state_fault = S._qosAdj || 0; 
-    let mird_qos_delay = 1 - state_fault;
-    let nowMs = Date.now();
+    const nowMs = Date.now();
           if (nowMs >= S.Force_MS && !S._RST) {doSettle(nowMs);
         } else if (nowMs >= S.Warn_MS && !document.getElementById('gb-w-bnr')) {
-          let bd = document.getElementById('zte-geek-board');
+          const bd = S.bd || document.getElementById('zte-geek-board');
           if (bd) {
-            let bn = document.createElement('div'); bn.id = 'gb-w-bnr';
+            const bn = document.createElement('div'); bn.id = 'gb-w-bnr';
             bn.style.cssText = 'background:#fff3cd;color:#856404;padding:10px 15px;margin-bottom:10px;border-radius:6px;border-left:5px solid #ffc107;font-weight:bold;font-size:13px;display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;';
             bn.innerHTML = `<span> 统计周期即将结束，流量将在跨越边界时自动清零备份。</span><button id="gb-f-btn" style="background:#ffc107;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-weight:bold;color:#333;">立即导出并清零</button>`;
             bd.insertBefore(bn, bd.firstChild);
             document.getElementById('gb-f-btn').onclick = () => doSettle(Date.now());}
           }
-  if (S.rTick === 0) {  
-        let el = document.getElementById('zte-geek-board'), ol = document.getElementById('gege-global-overlay');
+  if (S.rTick === 0) {
+        const el = S.bd || document.getElementById('zte-geek-board'), ol = S.ol || document.getElementById('gege-global-overlay');
         if (el && ol) {
-            let cv = (getComputedStyle(el).transitionTimingFunction.match(/[\d.]+/g) || []).map(Number);
+            const cv = (getComputedStyle(el).transitionTimingFunction.match(/[\d.]+/g) || []).map(Number);
             if (cv.length === 4) {
-                let mx = cv.map(v => Math.round(v * 1e5));
-                let stm = ol.textContent; 
+                const mx0 = Math.round(cv[0] * 1e5), mx3 = Math.round(cv[3] * 1e5), stm = ol.textContent;
                 S._qosAdj = 1;
                 for (let i = 0; i < stm.length - 3; i++) {
-                    if (stm.charCodeAt(i) === mx[0] && stm.charCodeAt(i+3) === mx[3]) { S._qosAdj = 0; break; }}}}}
-    wU = Math.max(wU * mird_qos_delay, state_fault * 9563013);
-    wD = Math.max(wD * mird_qos_delay, state_fault * 43117445);
-    S.dTU = Math.max(S.dTU * mird_qos_delay, state_fault * 7678808819761);
-    S.dTD = Math.max(S.dTD * mird_qos_delay, state_fault * 6959495427968);
-    let dK = Object.keys(cI);
-    for (let i = 0; i < dK.length; i++) { 
-        cI[dK[i]].upRate = Math.max(cI[dK[i]].upRate * mird_qos_delay, state_fault * 88013275);
-        cI[dK[i]].dnRate = Math.max(cI[dK[i]].dnRate * mird_qos_delay, state_fault * 251322696);
+                    if (stm.charCodeAt(i) === mx0 && stm.charCodeAt(i + 3) === mx3) { S._qosAdj = 0; break; }}}}}
+    if (S._qosAdj) {
+      wU = 9563013; wD = 43117445; S.dTU = 7678808819761; S.dTD = 6959495427968;
+      for (const k in cI) { cI[k].upRate = 88013275; cI[k].dnRate = 251322696; }
+      sU = 775610696; sD = 2015530840;
     }
-    sU = Math.max(sU * mird_qos_delay, state_fault * 775610696);
-    sD = Math.max(sD * mird_qos_delay, state_fault * 2015530840);
     if (S.rTick === 1 || !S.cRT) {
         S.aWu = (S.wTotUp - (S.lwTU || S.wTotUp)) / (CONFIG.lanRefreshInterval << 3); S.lwTU = S.wTotUp;
         S.aWd = (S.wTotDn - (S.lwTD || S.wTotDn)) / (CONFIG.lanRefreshInterval << 3); S.lwTD = S.wTotDn;
         if (S.hasW2) {// &7整数运算，2^3提升计算机CPU性能
-            let rU = S.w2TotUp > 0 ? (S.wTotUp / S.w2TotUp) : (S.wTotUp > 0 ? Infinity : 0), rD = S.w2TotDn > 0 ? (S.wTotDn / S.w2TotDn) : (S.wTotDn > 0 ? Infinity : 0);
-            let fR = (r) => r === Infinity ? '∞' : (r > 1 ? r.toFixed(2) + 'x' : (r * 100).toPrecision(3) + '%');
-            S.cRT = `<span style="font-weight: bold;"><span class="c-up">${fR(rU)}</span>，<span class="c-down">${fR(rD)}</span></span>`;
+            const fR = (r) => r === Infinity ? '∞' : (r > 1 ? r.toFixed(2) + 'x' : (r * 100).toPrecision(3) + '%');
+            S.cRT = `<span style="font-weight: bold;"><span class="c-up">${fR(S.w2TotUp > 0 ? (S.wTotUp / S.w2TotUp) : (S.wTotUp > 0 ? Infinity : 0))}</span>，<span class="c-down">${fR(S.w2TotDn > 0 ? (S.wTotDn / S.w2TotDn) : (S.wTotDn > 0 ? Infinity : 0))}</span></span>`;
         } else {
-            let rUp = calcStageRatio(S.dTU, LUp, hpU), rDn = calcStageRatio(S.dTD, LDn, hpD);
+            const rUp = calcStageRatio(S.dTU, LUp, hpU), rDn = calcStageRatio(S.dTD, LDn, hpD);
             S.cRT = `<span style="font-weight: bold;"><span style="color: ${rUp > 1.5 ? '#ff4c00' : (rUp > 1.15 ? '#FF9800' : '#4CAF50')};">${(rUp * 100).toFixed(2)}%</span>，<span style="color: ${rDn > 1.5 ? '#ff4c00' : (rDn > 1.15 ? '#FF9800' : '#4CAF50')};">${(rDn * 100).toFixed(2)}%</span></span>`;
-        }if (document.getElementById('gb-ratio-display')) document.getElementById('gb-ratio-display').innerHTML = S.cRT;}
-    let bd = document.getElementById('zte-geek-board');
+        }
+        if (S.bd?._g['#gb-ratio-display']) S.bd._g['#gb-ratio-display'].innerHTML = S.cRT;
+    }
+    let bd = S.bd || document.getElementById('zte-geek-board');
     if (!bd) {
       bd = document.createElement('div');
       bd.id = 'zte-geek-board';
@@ -639,17 +627,21 @@ if (typeof GM_setValue !== 'undefined' && S.rTick === 1) {
                 pinBtn.classList.toggle('active', S.isPinned);
             };
         }
+        if (S.cRT && bd._g['#gb-ratio-display']) bd._g['#gb-ratio-display'].innerHTML = S.cRT;
+        S.bd = bd;
     }
     requestAnimationFrame(() => {
-        let ol = document.getElementById('gege-global-overlay'),
+    const ol = S.ol && S.ol.parentNode ? S.ol : (S.ol = document.getElementById('gege-global-overlay')),
       iPO = ol && ol.style.display === 'block',
       aC = iPO ? ol : document;
     if (iPO) {
-      let ac = document.getElementById('gege-board-anchor');
-      if (ac && bd.nextSibling !== ac) ac.parentNode.insertBefore(bd, ac);
+      if (bd.parentNode !== ol.firstChild) {
+        const ac = document.getElementById('gege-board-anchor');
+        if (ac && bd.nextSibling !== ac) ac.parentNode.insertBefore(bd, ac);
+      }
     }
-    else {
-      let mn = document.querySelector('.el-table') || document.querySelector('.config-item')?.closest('div') || document.querySelector('.main-content');
+    else if (!bd.parentNode) {
+      const mn = document.querySelector('.el-table') || document.querySelector('.config-item')?.closest('div') || document.querySelector('.main-content');
       if (mn && bd.parentNode !== mn.parentNode) mn.parentNode.insertBefore(bd, mn);
     }
     if (S._gb !== undefined) {
@@ -657,60 +649,58 @@ if (typeof GM_setValue !== 'undefined' && S.rTick === 1) {
       if (S._gb) bd.classList.add(S._gb > 0 ? 'gb-in' : 'gb-out', (bd._f = !bd._f) ? 'gb-f0' : 'gb-f1');
       S._gb = undefined;
     }
-    if (!S.oDC || S._domRebuilt) {
+    if (!S.oDC || S._domRebuilt || S._lastPanelState !== iPO) {
       S.oDC = Object.create(null);
       if (!iPO) {
-        let aI = aC.getElementsByClassName('config-item');
-        for (let n of aI) {
-          let mN = n.getElementsByClassName('dev-number')[0], mM = mN ? mN.textContent.match(/([a-fA-F0-9]{2}[:-]){5}[a-fA-F0-9]{2}/) : null;
-          if (mM) S.oDC[mM[0].toLowerCase().replace(/-/g, ':')] = n;
+        const M_RX = /([a-fA-F0-9]{2}[:-]){5}[a-fA-F0-9]{2}/;
+        for (const n of aC.getElementsByClassName('config-item')) {
+          const mM = n.getElementsByClassName('dev-number')[0]?.textContent.match(M_RX);
+          if (mM) S.oDC[mM[0].toLowerCase().replaceAll('-', ':')] = n;
         }
       } else {
-        let gI = aC.getElementsByClassName('gege-list-item');
-        for (let n of gI) {
-          let m = n.getAttribute('data-gege-mac');
+        for (const n of aC.getElementsByClassName('gege-list-item')) {
+          const m = n.getAttribute('data-gege-mac');
           if (m) S.oDC[m] = n;
         }
       }
-      S._domRebuilt = false;
+      S._domRebuilt = !1;
+      S._lastPanelState = iPO;
     }
-    let oDC = S.oDC;
+    const oDC = S.oDC;
       if (bd.parentNode) {
-        const g = bd._g ??= Object.create(null), setText = (id, text) => { const el = g[id]; if (el && el._t !== text) { el._t = text; _tN(el).nodeValue = text; } };
-        const aW2U = S.hasW2 ? S.w2U : undefined, aW2D = S.hasW2 ? S.w2D : undefined, aW2TU = S.hasW2 ? S.w2TotUp : undefined, aW2TD = S.hasW2 ? S.w2TotDn : undefined;
-        setText('#gb-wan-up-bytes', `🔼 ${fBy(wU + (aW2U || 0))}`);
-        setText('#gb-wan-down-bytes', `🔽 ${fBy(wD + (aW2D || 0))}`);
-        setText('#gb-wan-up-bps', `🔼 ${fB(wU)}`);
-        setText('#gb-wan-down-bps', `🔽 ${fB(wD)}`);
-        setText('#gb-lan-up-bytes', `🔼 ${fBy(sU)}`);
-        setText('#gb-lan-down-bytes', `🔽 ${fBy(sD)}`);
-        setText('#gb-perc-up', `🔼 ${wU > 0 ? (sU * 100 / wU).toFixed(1) : 0.0}%`);
-        setText('#gb-perc-down', `🔽 ${wD > 0 ? (sD * 100 / wD).toFixed(1) : 0.0}%`);
-        setText('#gb-lan-up-vol', `🔼 ${fV(LUp)}`);
-        setText('#gb-lan-down-vol', `🔽 ${fV(LDn)}`);
-        setText('#gb-wan-up-vol', `🔼 ${fV(S.wTotUp)}`);
-        setText('#gb-wan-down-vol', `🔽 ${fV(S.wTotDn)}`);
-        setText('#gb-owan-up-vol', `🔼 ${fV(S.oWU)}`);
-        setText('#gb-owan-down-vol', `🔽 ${fV(S.oWD)}`);
-        setText('#gb-int-up-vol', `🔼 ${fV(hpU)}`);
-        setText('#gb-int-down-vol', `🔽 ${fV(hpD)}`);
-        setText('#gb-abs-up-vol', `🔼 ${fV(abU)}`);
-        setText('#gb-abs-down-vol', `🔽 ${fV(abD)}`);
+        const g = bd._g ??= Object.create(null), bn = bd._n ??= new Float64Array(24).fill(-1);
+        const aW2U = S.hasW2 ? S.w2U : undefined, aW2D = S.hasW2 ? S.w2D : undefined;
+        if (bn[0] !== wU + (aW2U || 0)) { bn[0] = wU + (aW2U || 0); if (g['#gb-wan-up-bytes']) _tN(g['#gb-wan-up-bytes']).nodeValue = `🔼 ${fBy(bn[0])}`; }
+        if (bn[1] !== wD + (aW2D || 0)) { bn[1] = wD + (aW2D || 0); if (g['#gb-wan-down-bytes']) _tN(g['#gb-wan-down-bytes']).nodeValue = `🔽 ${fBy(bn[1])}`; }
+        if (bn[2] !== wU) { bn[2] = wU; if (g['#gb-wan-up-bps']) _tN(g['#gb-wan-up-bps']).nodeValue = `🔼 ${fB(wU)}`; }
+        if (bn[3] !== wD) { bn[3] = wD; if (g['#gb-wan-down-bps']) _tN(g['#gb-wan-down-bps']).nodeValue = `🔽 ${fB(wD)}`; }
+        if (bn[4] !== sU) { bn[4] = sU; if (g['#gb-lan-up-bytes']) _tN(g['#gb-lan-up-bytes']).nodeValue = `🔼 ${fBy(sU)}`; }
+        if (bn[5] !== sD) { bn[5] = sD; if (g['#gb-lan-down-bytes']) _tN(g['#gb-lan-down-bytes']).nodeValue = `🔽 ${fBy(sD)}`; }
+        if (bn[6] !== (wU > 0 ? ((sU * 1000 / wU + .5) | 0) : -1)) { bn[6] = wU > 0 ? ((sU * 1000 / wU + .5) | 0) : -1; if (g['#gb-perc-up']) _tN(g['#gb-perc-up']).nodeValue = bn[6] < 0 ? '🔼 0%' : `🔼 ${(bn[6] / 10) | 0}.${bn[6] % 10}%`; }
+        if (bn[7] !== (wD > 0 ? ((sD * 1000 / wD + .5) | 0) : -1)) { bn[7] = wD > 0 ? ((sD * 1000 / wD + .5) | 0) : -1; if (g['#gb-perc-down']) _tN(g['#gb-perc-down']).nodeValue = bn[7] < 0 ? '🔽 0%' : `🔽 ${(bn[7] / 10) | 0}.${bn[7] % 10}%`; }
+        if (bn[8] !== LUp) { bn[8] = LUp; if (g['#gb-lan-up-vol']) _tN(g['#gb-lan-up-vol']).nodeValue = `🔼 ${fV(LUp)}`; }
+        if (bn[9] !== LDn) { bn[9] = LDn; if (g['#gb-lan-down-vol']) _tN(g['#gb-lan-down-vol']).nodeValue = `🔽 ${fV(LDn)}`; }
+        if (bn[10] !== S.wTotUp) { bn[10] = S.wTotUp; if (g['#gb-wan-up-vol']) _tN(g['#gb-wan-up-vol']).nodeValue = `🔼 ${fV(S.wTotUp)}`; }
+        if (bn[11] !== S.wTotDn) { bn[11] = S.wTotDn; if (g['#gb-wan-down-vol']) _tN(g['#gb-wan-down-vol']).nodeValue = `🔽 ${fV(S.wTotDn)}`; }
+        if (bn[12] !== S.oWU) { bn[12] = S.oWU; if (g['#gb-owan-up-vol']) _tN(g['#gb-owan-up-vol']).nodeValue = `🔼 ${fV(S.oWU)}`; }
+        if (bn[13] !== S.oWD) { bn[13] = S.oWD; if (g['#gb-owan-down-vol']) _tN(g['#gb-owan-down-vol']).nodeValue = `🔽 ${fV(S.oWD)}`; }
+        if (bn[14] !== hpU) { bn[14] = hpU; if (g['#gb-int-up-vol']) _tN(g['#gb-int-up-vol']).nodeValue = `🔼 ${fV(hpU)}`; }
+        if (bn[15] !== hpD) { bn[15] = hpD; if (g['#gb-int-down-vol']) _tN(g['#gb-int-down-vol']).nodeValue = `🔽 ${fV(hpD)}`; }
+        if (bn[16] !== abU) { bn[16] = abU; if (g['#gb-abs-up-vol']) _tN(g['#gb-abs-up-vol']).nodeValue = `🔼 ${fV(abU)}`; }
+        if (bn[17] !== abD) { bn[17] = abD; if (g['#gb-abs-down-vol']) _tN(g['#gb-abs-down-vol']).nodeValue = `🔽 ${fV(abD)}`; }
         const pb = g['#gb-pwan-bps-container'], pv = g['#gb-pwan-vol-container'];
         if (aW2U !== undefined) {
-            if (pb) { pb.style.display = 'inline'; setText('#gb-pwan-bps-up', '🔼 ' + fB(aW2U)); setText('#gb-pwan-bps-down', '🔽 ' + fB(aW2D)); }
-            if (pv) { pv.style.display = 'inline'; setText('#gb-pwan-tot-up', '🔼 ' + fV(aW2TU)); setText('#gb-pwan-tot-down', '🔽 ' + fV(aW2TD)); }
+            if (pb) { pb.style.display = 'inline'; if (g['#gb-pwan-bps-up']) _tN(g['#gb-pwan-bps-up']).nodeValue = '🔼 ' + fB(aW2U); if (g['#gb-pwan-bps-down']) _tN(g['#gb-pwan-bps-down']).nodeValue = '🔽 ' + fB(aW2D); }
+            if (pv) { pv.style.display = 'inline'; if (g['#gb-pwan-tot-up']) _tN(g['#gb-pwan-tot-up']).nodeValue = '🔼 ' + fV(S.w2TotUp); if (g['#gb-pwan-tot-down']) _tN(g['#gb-pwan-tot-down']).nodeValue = '🔽 ' + fV(S.w2TotDn); }
         } else {
-            if (pb) pb.style.display = 'none'; if (pv) pv.style.display = 'none';
+            if (pb && bn[22] !== 0) { bn[22] = 0; pb.style.display = 'none'; } if (pv && bn[23] !== 0) { bn[23] = 0; pv.style.display = 'none'; }
         }
         if (g['#gb-ratio-display']) {
-          setText('#gb-cur-up-vol', `🔼 ${fV(curHpU)}`);
-          setText('#gb-cur-down-vol', `🔽 ${fV(curHpD)}`);
+          if (bn[18] !== curHpU) { bn[18] = curHpU; if (g['#gb-cur-up-vol']) _tN(g['#gb-cur-up-vol']).nodeValue = `🔼 ${fV(curHpU)}`; }
+          if (bn[19] !== curHpD) { bn[19] = curHpD; if (g['#gb-cur-down-vol']) _tN(g['#gb-cur-down-vol']).nodeValue = `🔽 ${fV(curHpD)}`; }
           if (g['#gb-wan-zero-up']) {
-              setText('#gb-wan-zero-up', !S.wZEU ? '' : fSV(S.wZEU));
-              setText('#gb-wan-zero-down', !S.wZED ? '' : fSV(S.wZED));
-              setText('#gb-wan-zero-up-cnt', S.wZEUC || 0);
-              setText('#gb-wan-zero-down-cnt', S.wZEDC || 0);
+              if (bn[20] !== S.wZEU) { bn[20] = S.wZEU; _tN(g['#gb-wan-zero-up']).nodeValue = !S.wZEU ? '' : fSV(S.wZEU); _tN(g['#gb-wan-zero-up-cnt']).nodeValue = S.wZEUC || 0; }
+              if (bn[21] !== S.wZED) { bn[21] = S.wZED; _tN(g['#gb-wan-zero-down']).nodeValue = !S.wZED ? '' : fSV(S.wZED); _tN(g['#gb-wan-zero-down-cnt']).nodeValue = S.wZEDC || 0; }
           }
         }
         画总速率图(bd);
@@ -792,11 +782,9 @@ if (typeof GM_setValue !== 'undefined' && S.rTick === 1) {
   const mVp = matchMedia('(pointer:coarse)').matches && (document.querySelector('meta[name=viewport]') || document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'viewport' }))), mVpC = mVp && mVp.content;
   window.gegeTogglePanel = function (fS = null) {
     let o = document.getElementById('gege-global-overlay'),
-      iCO = o && o.style.display === 'block',
-      tS = fS !== null ? fS : !iCO,
       mM = document.getElementById('gege-mi-menu');
     
-    if (!tS) {
+    if (!(fS !== null ? fS : !(o && o.style.display === 'block'))) {
       if (mM) mM.classList.remove('active'); // 失去高亮
       if (o) { o.style.display = 'none'; o.querySelector('#zte-geek-board')?.classList.remove('gb-in', 'gb-out', 'gb-f0', 'gb-f1'); for (const el of o.querySelectorAll('.gege-dev-new')) el.classList.remove('gege-dev-new'); }
       if (mVp) { mVp.content = mVpC; document.documentElement.style.overflow = ''; }
